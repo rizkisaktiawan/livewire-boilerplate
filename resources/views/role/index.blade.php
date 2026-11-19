@@ -91,7 +91,7 @@
     </x-datatable>
 
     <!-- Role Modal -->
-    <flux:modal wire:model="showModal" class="w-full max-w-5xl space-y-6">
+    <flux:modal wire:model="showModal" variant="flyout" class="w-full max-w-5xl space-y-6">
         <div>
             <flux:heading size="lg">
                 {{ $editingId ? __('Edit Role & Permissions') : __('Add New Role & Permissions') }}

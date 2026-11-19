@@ -95,7 +95,7 @@
     </x-datatable>
 
     <!-- User Modal -->
-    <flux:modal wire:model="showModal" class="md:w-lg space-y-6">
+    <flux:modal wire:model="showModal" variant="flyout" class="md:w-lg space-y-6">
         <div>
             <flux:heading size="lg">{{ $editingId ? __('Edit User') : __('Add New User') }}</flux:heading>
             <flux:subheading>{{ __('Fill in user details, department, and role.') }}</flux:subheading>

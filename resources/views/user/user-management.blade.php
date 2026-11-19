@@ -214,7 +214,7 @@
     </x-datatable>
 
     <!-- User Modal -->
-    <flux:modal wire:model="showUserModal" class="md:w-lg space-y-6">
+    <flux:modal wire:model="showUserModal" variant="flyout" class="md:w-lg space-y-6">
         <div>
             <flux:heading size="lg">{{ $editingUserId ? __('Edit User') : __('Add New User') }}</flux:heading>
             <flux:subheading>{{ __('Fill in user details, department, and role.') }}</flux:subheading>
@@ -255,7 +255,7 @@
     </flux:modal>
 
     <!-- Role Modal -->
-    <flux:modal wire:model="showRoleModal" class="md:w-lg space-y-6">
+    <flux:modal wire:model="showRoleModal" variant="flyout" class="md:w-lg space-y-6">
         <div>
             <flux:heading size="lg">{{ $editingRoleId ? __('Edit Role') : __('Add New Role') }}</flux:heading>
             <flux:subheading>{{ __('Define role name, slug, and description.') }}</flux:subheading>
@@ -279,7 +279,7 @@
     </flux:modal>
 
     <!-- Department Modal -->
-    <flux:modal wire:model="showDepartmentModal" class="md:w-lg space-y-6">
+    <flux:modal wire:model="showDepartmentModal" variant="flyout" class="md:w-lg space-y-6">
         <div>
             <flux:heading size="lg">{{ $editingDepartmentId ? __('Edit Department') : __('Add New Department') }}</flux:heading>
             <flux:subheading>{{ __('Define department name and description.') }}</flux:subheading>

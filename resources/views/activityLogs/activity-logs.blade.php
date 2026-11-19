@@ -71,7 +71,7 @@
     </x-datatable>
 
     <!-- Details Modal -->
-    <flux:modal wire:model="showLogModal" class="md:w-lg space-y-6">
+    <flux:modal wire:model="showLogModal" variant="flyout" class="md:w-lg space-y-6">
         <div>
             <flux:heading size="lg">{{ __('Activity Log Details') }}</flux:heading>
             <flux:subheading>{{ __('Detailed information about the selected system event.') }}</flux:subheading>

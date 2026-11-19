@@ -13,6 +13,20 @@
                 <flux:navbar.item icon="layout-grid" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                     {{ __('Dashboard') }}
                 </flux:navbar.item>
+
+                <flux:navbar.dropdown icon="users" :label="__('User Management')">
+                    <flux:menu>
+                        <flux:menu.item :href="route('users.index')" icon="users" wire:navigate>
+                            {{ __('Users') }}
+                        </flux:menu.item>
+                        <flux:menu.item :href="route('roles.index')" icon="shield-check" wire:navigate>
+                            {{ __('Roles') }}
+                        </flux:menu.item>
+                        <flux:menu.item :href="route('departments.index')" icon="building-office" wire:navigate>
+                            {{ __('Departments') }}
+                        </flux:menu.item>
+                    </flux:menu>
+                </flux:navbar.dropdown>
             </flux:navbar>
 
             <flux:spacer />

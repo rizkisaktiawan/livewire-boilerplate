@@ -77,7 +77,7 @@
     </x-datatable>
 
     <!-- Department Modal -->
-    <flux:modal wire:model="showModal" class="md:w-lg space-y-6">
+    <flux:modal wire:model="showModal" variant="flyout" class="md:w-lg space-y-6">
         <div>
             <flux:heading size="lg">{{ $editingId ? __('Edit Department') : __('Add New Department') }}</flux:heading>
             <flux:subheading>{{ __('Define department name and description.') }}</flux:subheading>
