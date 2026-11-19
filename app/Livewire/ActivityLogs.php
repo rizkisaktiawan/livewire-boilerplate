@@ -12,11 +12,18 @@ class ActivityLogs extends Component
 
     public string $search = '';
 
+    public int $perPage = 10;
+
     public ?ActivityLog $selectedLog = null;
 
     public bool $showLogModal = false;
 
     public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingPerPage(): void
     {
         $this->resetPage();
     }
@@ -36,9 +43,9 @@ class ActivityLogs extends Component
                     ->orWhere('ip_address', 'like', '%' . $this->search . '%');
             })
             ->latest()
-            ->paginate(10);
+            ->paginate($this->perPage);
 
-        return view('livewire.activity-logs', [
+        return view('activityLogs.activity-logs', [
             'logs' => $logs,
         ]);
     }

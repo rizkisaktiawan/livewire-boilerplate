@@ -1,0 +1,50 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+class RolePermissionSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // Reset cached roles and permissions
+        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+
+        // Define permissions grouped by modules
+        $permissions = [
+            // Users Module
+            'view-users',
+            'create-users',
+            'edit-users',
+            'delete-users',
+
+            // Departments Module
+            'view-departments',
+            'create-departments',
+            'edit-departments',
+            'delete-departments',
+
+            // Roles Module
+            'view-roles',
+            'create-roles',
+            'edit-roles',
+            'delete-roles',
+
+            // Activity Logs Module
+            'view-activity-logs',
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
+        }
+
+        // Create Admin role and assign all permissions
+        $adminRole = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web'], [
+            'description' => 'Full system administrator access',
+        ]);
+        $adminRole->givePermissionTo(Permission::all());
+    }
+}

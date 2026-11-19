@@ -65,6 +65,20 @@
             <flux:spacer />
 
             <flux:sidebar.nav>
+                <flux:sidebar.group :heading="__('User Management')">
+                    <flux:sidebar.item icon="users" :href="route('users.index')" :current="request()->routeIs('users.index')" wire:navigate>
+                        {{ __('Users') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="shield-check" :href="route('roles.index')" :current="request()->routeIs('roles.index')" wire:navigate>
+                        {{ __('Roles') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="building-office" :href="route('departments.index')" :current="request()->routeIs('departments.index')" wire:navigate>
+                        {{ __('Departments') }}
+                    </flux:sidebar.item>
+                </flux:sidebar.group>
+            </flux:sidebar.nav>
+
+            <flux:sidebar.nav>
                 <flux:sidebar.group :heading="__('System Audit')">
                     <flux:sidebar.item icon="clipboard-document-list" :href="route('activity-logs')" :current="request()->routeIs('activity-logs')" wire:navigate>
                         {{ __('Activity Logs') }}
