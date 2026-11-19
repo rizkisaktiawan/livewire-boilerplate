@@ -21,6 +21,8 @@
                 <flux:tooltip :content="__('Search')" position="bottom">
                     <flux:navbar.item class="!h-10 [&>div>svg]:size-5" icon="magnifying-glass" href="#" :label="__('Search')" />
                 </flux:tooltip>
+                {{-- Repository and Documentation disabled for internal project usage --}}
+                {{--
                 <flux:tooltip :content="__('Repository')" position="bottom">
                     <flux:navbar.item
                         class="h-10 max-lg:hidden [&>div>svg]:size-5"
@@ -39,6 +41,7 @@
                         :label="__('Documentation')"
                     />
                 </flux:tooltip>
+                --}}
             </flux:navbar>
 
             <x-desktop-user-menu />
@@ -62,6 +65,15 @@
             <flux:spacer />
 
             <flux:sidebar.nav>
+                <flux:sidebar.group :heading="__('System Audit')">
+                    <flux:sidebar.item icon="clipboard-document-list" :href="route('activity-logs')" :current="request()->routeIs('activity-logs')" wire:navigate>
+                        {{ __('Activity Logs') }}
+                    </flux:sidebar.item>
+                </flux:sidebar.group>
+            </flux:sidebar.nav>
+
+            {{--
+            <flux:sidebar.nav>
                 <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
                     {{ __('Repository') }}
                 </flux:sidebar.item>
@@ -69,6 +81,7 @@
                     {{ __('Documentation') }}
                 </flux:sidebar.item>
             </flux:sidebar.nav>
+            --}}
         </flux:sidebar>
 
         {{ $slot }}
