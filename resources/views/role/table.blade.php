@@ -52,13 +52,12 @@
                     <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
                     <flux:menu>
                         @if ($role->trashed())
-                            <flux:menu.item icon="arrow-uturn-left" wire:click="restore({{ $role->id }})">
+                            <flux:menu.item icon="arrow-uturn-left" wire:click="confirmRestore({{ $role->id }})">
                                 {{ __('Restore') }}
                             </flux:menu.item>
                             @if ($role->name !== 'Admin')
                                 <flux:menu.item icon="trash" variant="danger"
-                                    wire:click="forceDelete({{ $role->id }})"
-                                    wire:confirm="{{ __('Permanently delete this role?') }}">
+                                    wire:click="confirmForceDelete({{ $role->id }})">
                                     {{ __('Force Delete') }}
                                 </flux:menu.item>
                             @endif
@@ -68,8 +67,7 @@
                             </flux:menu.item>
                             @if ($role->name !== 'Admin')
                                 <flux:menu.item icon="trash" variant="danger"
-                                    wire:click="delete({{ $role->id }})"
-                                    wire:confirm="{{ __('Are you sure you want to delete this role?') }}">
+                                    wire:click="confirmDelete({{ $role->id }})">
                                     {{ __('Delete') }}
                                 </flux:menu.item>
                             @endif

@@ -9,11 +9,28 @@
         </div>
 
         <form wire:submit.prevent="save" class="space-y-4">
-            <flux:input wire:model="name" label="{{ __('Department Name') }}" required />
-            <div class="space-y-1">
-                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300">{{ __('Description') }}</label>
-                <textarea wire:model="description" class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs p-3 text-zinc-700 dark:text-zinc-300" rows="3"></textarea>
-            </div>
+            <flux:field>
+                <flux:label>{{ __('Department Name') }} <x-required /></flux:label>
+                <flux:input wire:model="name" placeholder="{{ __('e.g. Engineering') }}" />
+                <flux:error name="name" />
+            </flux:field>
+
+            <flux:field>
+                <flux:label>{{ __('Parent Department') }}</flux:label>
+                <flux:select wire:model="parent_id" placeholder="{{ __('Select Parent Department') }}">
+                    <flux:select.option value="">{{ __('None (Root Department)') }}</flux:select.option>
+                    @foreach ($parentDepartments as $pDept)
+                        <flux:select.option value="{{ $pDept->id }}">{{ $pDept->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+                <flux:error name="parent_id" />
+            </flux:field>
+
+            <flux:field>
+                <flux:label>{{ __('Description') }}</flux:label>
+                <flux:textarea wire:model="description" rows="3" placeholder="{{ __('Optional description...') }}" />
+                <flux:error name="description" />
+            </flux:field>
 
             <div class="flex">
                 <flux:spacer />

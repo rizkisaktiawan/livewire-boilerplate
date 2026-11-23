@@ -22,6 +22,66 @@ class Index extends Component
 
     public ?int $editingId = null;
 
+    public ?int $deletingId = null;
+
+    public bool $showDeleteModal = false;
+
+    public ?int $restoringId = null;
+
+    public bool $showRestoreModal = false;
+
+    public ?int $forceDeletingId = null;
+
+    public bool $showForceDeleteModal = false;
+
+    public function confirmRestore(int $id): void
+    {
+        abort_unless(auth()->user()->can('delete-roles'), 403);
+        $this->restoringId = $id;
+        $this->showRestoreModal = true;
+    }
+
+    public function restoreConfirmed(): void
+    {
+        abort_unless(auth()->user()->can('delete-roles'), 403);
+        if ($this->restoringId) {
+            $role = Role::withTrashed()->findOrFail($this->restoringId);
+            $role->restore();
+            session()->flash('success', __('Role restored successfully.'));
+        }
+        $this->showRestoreModal = false;
+        $this->restoringId = null;
+        $this->selected = [];
+    }
+
+    public function confirmForceDelete(int $id): void
+    {
+        abort_unless(auth()->user()->can('delete-roles'), 403);
+        $this->forceDeletingId = $id;
+        $this->showForceDeleteModal = true;
+    }
+
+    public function forceDeleteConfirmed(): void
+    {
+        abort_unless(auth()->user()->can('delete-roles'), 403);
+        if ($this->forceDeletingId) {
+            $role = Role::withTrashed()->findOrFail($this->forceDeletingId);
+            $role->forceDelete();
+            session()->flash('success', __('Role permanently deleted.'));
+        }
+        $this->showForceDeleteModal = false;
+        $this->forceDeletingId = null;
+        $this->selected = [];
+    }
+
+    public function setTrashedFilter(string $filter): void
+    {
+        $this->trashedFilter = $filter;
+        $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
+    }
+
     public string $name = '';
 
     public string $description = '';
@@ -121,6 +181,65 @@ class Index extends Component
 
         $this->showModal = false;
         session()->flash('success', __('Role and permissions saved successfully.'));
+    }
+
+    public function toggleModulePermissions(array $permissionNames): void
+    {
+        $current = collect($this->selectedPermissions);
+        $intersect = $current->intersect($permissionNames);
+
+        if ($intersect->count() === count($permissionNames)) {
+            $this->selectedPermissions = $current->diff($permissionNames)->toArray();
+        } else {
+            $this->selectedPermissions = array_unique(array_merge($this->selectedPermissions, $permissionNames));
+        }
+    }
+
+    public function selectAllPermissions(): void
+    {
+        $this->selectedPermissions = Permission::pluck('name')->toArray();
+    }
+
+    public function deselectAllPermissions(): void
+    {
+        $this->selectedPermissions = [];
+    }
+
+    public function confirmDelete(int $id): void
+    {
+        abort_unless(auth()->user()->can('delete-roles'), 403);
+        $role = Role::findOrFail($id);
+        if ($role->name === 'Admin') {
+            session()->flash('error', __('Cannot delete Admin role.'));
+
+            return;
+        }
+        $this->deletingId = $id;
+        $this->showDeleteModal = true;
+    }
+
+    public function deleteConfirmed(): void
+    {
+        abort_unless(auth()->user()->can('delete-roles'), 403);
+        if ($this->deletingId) {
+            $role = Role::findOrFail($this->deletingId);
+            if ($role->name === 'Admin') {
+                session()->flash('error', __('Cannot delete Admin role.'));
+            } else {
+                $role->delete();
+                ActivityLog::create([
+                    'causer_type' => User::class,
+                    'causer_id' => auth()->id(),
+                    'action' => 'DELETE_ROLE',
+                    'description' => 'Deleted role: '.$role->name,
+                    'ip_address' => request()->ip(),
+                ]);
+                session()->flash('success', __('Role moved to trash.'));
+            }
+        }
+        $this->deletingId = null;
+        $this->showDeleteModal = false;
+        $this->selected = [];
     }
 
     public function delete(int $id): void

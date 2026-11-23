@@ -59,13 +59,12 @@
                     <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
                     <flux:menu>
                         @if ($user->trashed())
-                            <flux:menu.item icon="arrow-uturn-left" wire:click="restore({{ $user->id }})">
+                            <flux:menu.item icon="arrow-uturn-left" wire:click="confirmRestore({{ $user->id }})">
                                 {{ __('Restore') }}
                             </flux:menu.item>
                             @if ($user->id !== auth()->id())
                                 <flux:menu.item icon="trash" variant="danger"
-                                    wire:click="forceDelete({{ $user->id }})"
-                                    wire:confirm="{{ __('Permanently delete this user?') }}">
+                                    wire:click="confirmForceDelete({{ $user->id }})">
                                     {{ __('Force Delete') }}
                                 </flux:menu.item>
                             @endif
@@ -75,8 +74,7 @@
                             </flux:menu.item>
                             @if ($user->id !== auth()->id())
                                 <flux:menu.item icon="trash" variant="danger"
-                                    wire:click="delete({{ $user->id }})"
-                                    wire:confirm="{{ __('Are you sure you want to delete this user?') }}">
+                                    wire:click="confirmDelete({{ $user->id }})">
                                     {{ __('Delete') }}
                                 </flux:menu.item>
                             @endif

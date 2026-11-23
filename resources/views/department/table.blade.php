@@ -19,13 +19,22 @@
             <td class="px-4 py-4 text-zinc-500">
                 {{ $departments->firstItem() + $index }}
             </td>
-            <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                {{ $dept->name }}
-                @if ($dept->trashed())
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400">
-                        {{ __('Trashed') }}
-                    </span>
-                @endif
+            <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100">
+                <div class="flex flex-col">
+                    <div class="flex items-center gap-2">
+                        {{ $dept->name }}
+                        @if ($dept->trashed())
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400">
+                                {{ __('Trashed') }}
+                            </span>
+                        @endif
+                    </div>
+                    @if ($dept->parent)
+                        <span class="text-[10px] text-zinc-500 dark:text-zinc-400">
+                            {{ __('Parent') }}: {{ $dept->parent->name }}
+                        </span>
+                    @endif
+                </div>
             </td>
             <td class="px-6 py-4 text-zinc-600 dark:text-zinc-400 max-w-xs truncate">
                 {{ $dept->description ?? '-' }}
@@ -35,17 +44,17 @@
                     <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
                     <flux:menu>
                         @if ($dept->trashed())
-                            <flux:menu.item icon="arrow-uturn-left" wire:click="restore({{ $dept->id }})">
+                            <flux:menu.item icon="arrow-uturn-left" wire:click="confirmRestore({{ $dept->id }})">
                                 {{ __('Restore') }}
                             </flux:menu.item>
-                            <flux:menu.item icon="trash" variant="danger" wire:click="forceDelete({{ $dept->id }})" wire:confirm="{{ __('Permanently delete this department?') }}">
+                            <flux:menu.item icon="trash" variant="danger" wire:click="confirmForceDelete({{ $dept->id }})">
                                 {{ __('Force Delete') }}
                             </flux:menu.item>
                         @else
                             <flux:menu.item icon="pencil-square" wire:click="openModal({{ $dept->id }})">
                                 {{ __('Edit') }}
                             </flux:menu.item>
-                            <flux:menu.item icon="trash" variant="danger" wire:click="delete({{ $dept->id }})" wire:confirm="{{ __('Are you sure you want to delete this department?') }}">
+                            <flux:menu.item icon="trash" variant="danger" wire:click="confirmDelete({{ $dept->id }})">
                                 {{ __('Delete') }}
                             </flux:menu.item>
                         @endif

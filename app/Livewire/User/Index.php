@@ -40,6 +40,107 @@ class Index extends Component
 
     public ?int $role_id = null;
 
+    public ?int $deletingId = null;
+
+    public bool $showDeleteModal = false;
+
+    public ?int $restoringId = null;
+
+    public bool $showRestoreModal = false;
+
+    public ?int $forceDeletingId = null;
+
+    public bool $showForceDeleteModal = false;
+
+    public function confirmDelete(int $id): void
+    {
+        abort_unless(auth()->user()->can('delete-users'), 403);
+        $this->deletingId = $id;
+        $this->showDeleteModal = true;
+    }
+
+    public function deleteConfirmed(): void
+    {
+        abort_unless(auth()->user()->can('delete-users'), 403);
+        if ($this->deletingId) {
+            $user = User::withTrashed()->findOrFail($this->deletingId);
+            if ($user->id === auth()->id()) {
+                session()->flash('error', __('You cannot delete your own account.'));
+                $this->showDeleteModal = false;
+                $this->deletingId = null;
+
+                return;
+            }
+            $user->delete();
+            ActivityLog::create([
+                'causer_type' => User::class,
+                'causer_id' => auth()->id(),
+                'action' => 'DELETE_USER',
+                'description' => 'Deleted user: '.$user->name,
+                'ip_address' => request()->ip(),
+            ]);
+            session()->flash('success', __('User moved to trash.'));
+        }
+        $this->showDeleteModal = false;
+        $this->deletingId = null;
+        $this->selected = [];
+    }
+
+    public function confirmRestore(int $id): void
+    {
+        abort_unless(auth()->user()->can('delete-users'), 403);
+        $this->restoringId = $id;
+        $this->showRestoreModal = true;
+    }
+
+    public function restoreConfirmed(): void
+    {
+        abort_unless(auth()->user()->can('delete-users'), 403);
+        if ($this->restoringId) {
+            $user = User::withTrashed()->findOrFail($this->restoringId);
+            $user->restore();
+            session()->flash('success', __('User restored successfully.'));
+        }
+        $this->showRestoreModal = false;
+        $this->restoringId = null;
+        $this->selected = [];
+    }
+
+    public function confirmForceDelete(int $id): void
+    {
+        abort_unless(auth()->user()->can('delete-users'), 403);
+        $this->forceDeletingId = $id;
+        $this->showForceDeleteModal = true;
+    }
+
+    public function forceDeleteConfirmed(): void
+    {
+        abort_unless(auth()->user()->can('delete-users'), 403);
+        if ($this->forceDeletingId) {
+            $user = User::withTrashed()->findOrFail($this->forceDeletingId);
+            if ($user->id === auth()->id()) {
+                session()->flash('error', __('You cannot delete your own account.'));
+                $this->showForceDeleteModal = false;
+                $this->forceDeletingId = null;
+
+                return;
+            }
+            $user->forceDelete();
+            session()->flash('success', __('User permanently deleted.'));
+        }
+        $this->showForceDeleteModal = false;
+        $this->forceDeletingId = null;
+        $this->selected = [];
+    }
+
+    public function setTrashedFilter(string $filter): void
+    {
+        $this->trashedFilter = $filter;
+        $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
+    }
+
     public function getModelClass(): string
     {
         return User::class;

@@ -3,7 +3,24 @@
 
     <x-modules.flash />
 
-    <x-modules.filters :placeholder="__('Search roles...')" :activeLabel="__('Active Roles')" />
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-xs">
+        <div class="w-full sm:max-w-sm">
+            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search roles...')" />
+        </div>
+
+        <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+            <div class="inline-flex p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/60 text-xs font-medium">
+                <button type="button" wire:click="setTrashedFilter('')" 
+                    class="px-3 py-1.5 rounded-lg transition {{ $trashedFilter === '' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
+                    {{ __('Active') }}
+                </button>
+                <button type="button" wire:click="setTrashedFilter('only')" 
+                    class="px-3 py-1.5 rounded-lg transition {{ $trashedFilter === 'only' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
+                    {{ __('Trash Bin') }}
+                </button>
+            </div>
+        </div>
+    </div>
 
     <x-modules.bulk-actions :selected="$selected">
         @if ($trashedFilter === 'only')
@@ -26,4 +43,7 @@
     @include('role.table')
 
     @include('role.modal')
+    <x-confirm-modal name="confirm-role-delete" :title="__('Delete role?')" :description="__('You are about to delete this role. This action cannot be reversed.')" wireClick="deleteConfirmed" buttonText="Delete role" />
+    <x-confirm-modal name="confirm-role-restore" wireModel="showRestoreModal" :title="__('Restore role?')" :description="__('This role will be restored and made active again.')" wireClick="restoreConfirmed" buttonText="Restore" variant="primary" />
+    <x-confirm-modal name="confirm-role-force-delete" wireModel="showForceDeleteModal" :title="__('Permanently delete role?')" :description="__('This action cannot be undone and will permanently remove this role.')" wireClick="forceDeleteConfirmed" buttonText="Permanently Delete" />
 </section>

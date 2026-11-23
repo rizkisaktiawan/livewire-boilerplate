@@ -25,6 +25,77 @@ class Index extends Component
 
     public string $description = '';
 
+    public ?int $parent_id = null;
+
+    public string $viewMode = 'table';
+
+    public bool $isTree = false;
+
+    public function setTrashedFilter(string $filter): void
+    {
+        $this->trashedFilter = $filter;
+        $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
+    }
+
+    public function updatedIsTree($value): void
+    {
+        $this->viewMode = $value ? 'tree' : 'table';
+    }
+
+    public ?int $deletingId = null;
+
+    public bool $showDeleteModal = false;
+
+    public ?int $restoringId = null;
+
+    public bool $showRestoreModal = false;
+
+    public ?int $forceDeletingId = null;
+
+    public bool $showForceDeleteModal = false;
+
+    public function confirmRestore(int $id): void
+    {
+        abort_unless(auth()->user()->can('delete-departments'), 403);
+        $this->restoringId = $id;
+        $this->showRestoreModal = true;
+    }
+
+    public function restoreConfirmed(): void
+    {
+        abort_unless(auth()->user()->can('delete-departments'), 403);
+        if ($this->restoringId) {
+            $dept = Department::withTrashed()->findOrFail($this->restoringId);
+            $dept->restore();
+            session()->flash('success', __('Department restored successfully.'));
+        }
+        $this->showRestoreModal = false;
+        $this->restoringId = null;
+        $this->selected = [];
+    }
+
+    public function confirmForceDelete(int $id): void
+    {
+        abort_unless(auth()->user()->can('delete-departments'), 403);
+        $this->forceDeletingId = $id;
+        $this->showForceDeleteModal = true;
+    }
+
+    public function forceDeleteConfirmed(): void
+    {
+        abort_unless(auth()->user()->can('delete-departments'), 403);
+        if ($this->forceDeletingId) {
+            $dept = Department::withTrashed()->findOrFail($this->forceDeletingId);
+            $dept->forceDelete();
+            session()->flash('success', __('Department permanently deleted.'));
+        }
+        $this->showForceDeleteModal = false;
+        $this->forceDeletingId = null;
+        $this->selected = [];
+    }
+
     public function getModelClass(): string
     {
         return Department::class;
@@ -39,7 +110,8 @@ class Index extends Component
     {
         $escaped = $this->getEscapedSearch();
 
-        return Department::when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));
+        return Department::with('parent', 'children')
+            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));
     }
 
     public function updatedSearch(): void
@@ -67,10 +139,12 @@ class Index extends Component
             if ($dept) {
                 $this->name = $dept->name;
                 $this->description = $dept->description ?? '';
+                $this->parent_id = $dept->parent_id;
             }
         } else {
             $this->name = '';
             $this->description = '';
+            $this->parent_id = null;
         }
 
         $this->showModal = true;
@@ -82,6 +156,15 @@ class Index extends Component
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255', 'unique:departments,name,'.$this->editingId],
             'description' => ['nullable', 'string'],
+            'parent_id' => [
+                'nullable',
+                'exists:departments,id',
+                function ($attribute, $value, $fail) {
+                    if ($this->editingId && $value == $this->editingId) {
+                        $fail(__('A department cannot be its own parent.'));
+                    }
+                },
+            ],
         ]);
 
         if ($this->editingId) {
@@ -89,6 +172,7 @@ class Index extends Component
             $dept->update([
                 'name' => $validated['name'],
                 'description' => $validated['description'],
+                'parent_id' => $validated['parent_id'],
             ]);
             ActivityLog::create([
                 'causer_type' => User::class,
@@ -101,6 +185,7 @@ class Index extends Component
             $dept = Department::create([
                 'name' => $validated['name'],
                 'description' => $validated['description'],
+                'parent_id' => $validated['parent_id'],
             ]);
             ActivityLog::create([
                 'causer_type' => User::class,
@@ -113,6 +198,13 @@ class Index extends Component
 
         $this->showModal = false;
         session()->flash('success', __('Department saved successfully.'));
+    }
+
+    public function confirmDelete(int $id): void
+    {
+        abort_unless(auth()->user()->can('delete-departments'), 403);
+        $this->deletingId = $id;
+        $this->showDeleteModal = true;
     }
 
     public function delete(int $id): void
@@ -129,6 +221,26 @@ class Index extends Component
         ]);
         $this->selected = [];
         session()->flash('success', __('Department moved to trash.'));
+    }
+
+    public function deleteConfirmed(): void
+    {
+        abort_unless(auth()->user()->can('delete-departments'), 403);
+        if ($this->deletingId) {
+            $dept = Department::findOrFail($this->deletingId);
+            $dept->delete();
+            ActivityLog::create([
+                'causer_type' => User::class,
+                'causer_id' => auth()->id(),
+                'action' => 'DELETE_DEPARTMENT',
+                'description' => 'Deleted department: '.$dept->name,
+                'ip_address' => request()->ip(),
+            ]);
+            session()->flash('success', __('Department moved to trash.'));
+        }
+        $this->showDeleteModal = false;
+        $this->deletingId = null;
+        $this->selected = [];
     }
 
     public function bulkDelete(): void
@@ -148,13 +260,21 @@ class Index extends Component
     {
         abort_unless(auth()->user()->can('view-departments'), 403);
         $escaped = $this->getEscapedSearch();
-        $query = Department::when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));
+        $query = Department::with('parent', 'children')
+            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));
         $query = $this->applySoftDeleteFilter($query);
 
         $departments = $query->latest()->paginate($this->perPage);
+        $parentDepartments = Department::when($this->editingId, fn ($q) => $q->where('id', '!=', $this->editingId))->get();
+        $rootDepartments = Department::with('children.children.children.children')
+            ->whereNull('parent_id')
+            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"))
+            ->get();
 
         return view('department.index', [
             'departments' => $departments,
+            'parentDepartments' => $parentDepartments,
+            'rootDepartments' => $rootDepartments,
         ]);
     }
 }
