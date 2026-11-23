@@ -6,22 +6,24 @@ use App\Models\User;
 use Livewire\Livewire;
 
 test('activity logs page can be rendered', function () {
-    $user = User::factory()->create();
+    $user = actingAsAdmin();
 
-    $this->actingAs($user)
-        ->get(route('activity-logs'))
+    $this->get(route('activity-logs'))
         ->assertOk()
         ->assertSee('Activity Logs');
 });
 
 test('activity logs component can paginate and change per page', function () {
-    $user = User::factory()->create();
-    $this->actingAs($user);
+    $user = actingAsAdmin();
 
     // Create 15 activity logs
     ActivityLog::factory()->count(15)->create([
-        'user_id' => $user->id,
-        'action' => 'TEST_ACTION',
+        'causer_id' => $user->id,
+        'causer_type' => User::class,
+        'properties' => [
+            'action' => 'TEST_ACTION',
+            'ip_address' => '127.0.0.1',
+        ],
     ]);
 
     Livewire::test(ActivityLogs::class)
@@ -33,20 +35,25 @@ test('activity logs component can paginate and change per page', function () {
 });
 
 test('activity logs can be searched', function () {
-    $user = User::factory()->create();
-    $this->actingAs($user);
+    $user = actingAsAdmin();
 
-    ActivityLog::factory()->create([
-        'user_id' => $user->id,
+    $log1 = ActivityLog::factory()->create([
+        'causer_id' => $user->id,
+        'causer_type' => User::class,
         'action' => 'LOGIN_SUCCESS',
+        'ip_address' => '127.0.0.1',
         'description' => 'User logged in successfully',
     ]);
 
-    ActivityLog::factory()->create([
-        'user_id' => $user->id,
+    $log2 = ActivityLog::factory()->create([
+        'causer_id' => $user->id,
+        'causer_type' => User::class,
         'action' => 'LOGOUT',
+        'ip_address' => '127.0.0.1',
         'description' => 'User logged out',
     ]);
+
+    expect(ActivityLog::count())->toBe(2);
 
     Livewire::test(ActivityLogs::class)
         ->set('search', 'LOGIN_SUCCESS')

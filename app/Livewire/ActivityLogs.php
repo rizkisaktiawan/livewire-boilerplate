@@ -18,6 +18,11 @@ class ActivityLogs extends Component
 
     public bool $showLogModal = false;
 
+    protected function getEscapedSearch(): string
+    {
+        return addcslashes($this->search, '%_\\');
+    }
+
     public function updatingSearch(): void
     {
         $this->resetPage();
@@ -30,23 +35,63 @@ class ActivityLogs extends Component
 
     public function showDetails(int $id): void
     {
+        abort_unless(auth()->user()->can('view-activity-logs'), 403);
         $this->selectedLog = ActivityLog::with('user')->find($id);
         $this->showLogModal = true;
     }
 
+    public function exportLogs()
+    {
+        abort_unless(auth()->user()->can('view-activity-logs'), 403);
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['ID', 'User', 'Action', 'Description', 'IP Address', 'Created At']);
+
+            $escaped = $this->getEscapedSearch();
+            ActivityLog::with('user')
+                ->when($this->search, function ($query) use ($escaped) {
+                    $query->where(function ($q) use ($escaped) {
+                        $q->whereRaw('action LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\'])
+                            ->orWhereRaw('description LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\'])
+                            ->orWhereRaw('ip_address LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\']);
+                    });
+                })
+                ->latest()
+                ->chunk(100, function ($logs) use ($handle) {
+                    foreach ($logs as $log) {
+                        fputcsv($handle, [
+                            $log->id,
+                            $log->user?->name ?? 'System',
+                            $log->action,
+                            $log->description,
+                            $log->ip_address,
+                            $log->created_at,
+                        ]);
+                    }
+                });
+
+            fclose($handle);
+        }, 'activity-logs-'.date('Y-m-d').'.csv');
+    }
+
     public function render()
     {
-        $logs = ActivityLog::with('user')
-            ->when($this->search, function ($query) {
-                $query->where('action', 'like', '%' . $this->search . '%')
-                    ->orWhere('description', 'like', '%' . $this->search . '%')
-                    ->orWhere('ip_address', 'like', '%' . $this->search . '%');
-            })
-            ->latest()
-            ->paginate($this->perPage);
+        abort_unless(auth()->user()->can('view-activity-logs'), 403);
+        $escaped = $this->getEscapedSearch();
 
-        return view('activityLogs.activity-logs', [
-            'logs' => $logs,
+        $query = ActivityLog::with('user')
+            ->when($this->search, function ($q) use ($escaped) {
+                $q->where(function ($sub) use ($escaped) {
+                    $sub->whereRaw('action LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\'])
+                        ->orWhereRaw('description LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\'])
+                        ->orWhereRaw('ip_address LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\']);
+                });
+            })
+            ->latest();
+
+        return view('activityLogs.index', [
+            'logs' => $query->paginate($this->perPage),
         ]);
     }
 }

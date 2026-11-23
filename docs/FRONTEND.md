@@ -19,9 +19,9 @@
 ## 3. Asset Compilation & Development
 - Development server with hot module replacement:
   ```bash
-  npm run dev
+  bun run dev
   ```
 - Production build:
   ```bash
-  npm run build
+  bun run build
   ```

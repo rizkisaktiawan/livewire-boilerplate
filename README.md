@@ -28,6 +28,7 @@
 - **Bundler**: Vite Plus (`vite-plus`).
 - **Security**: Passkeys support (`@laravel/passkeys`), 2FA, CSRF protection.
 - **Quality Assurance**: Pest PHP (testing), Larastan (static analysis), Laravel Pint (formatting).
+- **AI Tooling**: Laravel Boost (guidelines, agent skills, MCP server).
 
 ---
 
@@ -36,7 +37,7 @@
 ### Prerequisites
 
 - PHP `>= 8.3` with required extensions
-- Node.js `>= 20.x` & npm
+- Bun (`>= 1.0`)
 - Composer
 
 ### Installation
@@ -47,7 +48,7 @@
     composer setup
     ```
 
-    _(This automatically copies `.env`, generates the app key, runs migrations, installs npm packages, and builds frontend assets)._
+    _(This automatically copies `.env`, generates the app key, runs migrations, installs bun packages, and builds frontend assets)._
 
 2. Start the development servers:
     ```bash
@@ -56,19 +57,15 @@
 
 ---
 
-## 📚 Documentation Hub
+## 🤖 AI Tooling
 
-This project follows a strict **Single Source of Truth (SSOT)** documentation structure located in the [`docs/`](docs/) directory:
+[Laravel Boost](https://laravel.com/docs/boost) gives AI agents version-aware guidelines, skills, and an MCP server. After cloning, run `php artisan boost:install`. Setup choices, Hermes integration, and safety notes are in [Developer & AI Workflow](docs/WORKFLOW.md#ai-tooling-laravel-boost).
 
-- [Product Requirements (PRD)](docs/PRD.md)
-- [System Architecture](docs/ARCHITECTURE.md)
-- [Backend Documentation](docs/BACKEND.md)
-- [Frontend Documentation](docs/FRONTEND.md)
-- [UI/UX Design Guidelines](docs/DESIGN.md)
-- [Infrastructure & Setup](docs/INFRASTRUCTURE.md)
-- [Developer & AI Workflow](docs/WORKFLOW.md)
-- [AI Agents Guidelines](docs/AGENTS.md)
-- [Project Roadmap (TODO)](docs/TODO.md)
+---
+
+## 📚 Documentation
+
+Full documentation lives in [`docs/`](docs/README.md), the Single Source of Truth. Start with the [Documentation Hub](docs/README.md).
 
 ---
 

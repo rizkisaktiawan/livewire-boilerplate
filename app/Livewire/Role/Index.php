@@ -2,14 +2,17 @@
 
 namespace App\Livewire\Role;
 
+use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
+use App\Models\ActivityLog;
 use App\Models\Role;
+use App\Models\User;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Spatie\Permission\Models\Permission;
 
 class Index extends Component
 {
-    use WithPagination;
+    use WithBulkActionsAndSoftDeletes, WithPagination;
 
     public string $search = '';
 
@@ -25,23 +28,45 @@ class Index extends Component
 
     public array $selectedPermissions = [];
 
+    public function getModelClass(): string
+    {
+        return Role::class;
+    }
+
+    protected function getEscapedSearch(): string
+    {
+        return addcslashes($this->search, '%_\\');
+    }
+
+    public function getQuery()
+    {
+        $escaped = $this->getEscapedSearch();
+
+        return Role::when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
     }
 
     public function updatedPerPage(): void
     {
         $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
     }
 
     public function openModal(?int $id = null): void
     {
+        abort_unless(auth()->user()->can($id ? 'edit-roles' : 'create-roles'), 403);
         $this->resetValidation();
         $this->editingId = $id;
 
         if ($id) {
-            $role = Role::with('permissions')->find($id);
+            $role = Role::with('permissions')->withTrashed()->find($id);
             if ($role) {
                 $this->name = $role->name;
                 $this->description = $role->description ?? '';
@@ -57,23 +82,38 @@ class Index extends Component
 
     public function save(): void
     {
+        abort_unless(auth()->user()->can($this->editingId ? 'edit-roles' : 'create-roles'), 403);
         $validated = $this->validate([
-            'name' => ['required', 'string', 'max:255', 'unique:roles,name,' . $this->editingId],
+            'name' => ['required', 'string', 'max:255', 'unique:roles,name,'.$this->editingId],
             'description' => ['nullable', 'string'],
             'selectedPermissions' => ['array'],
         ]);
 
         if ($this->editingId) {
-            $role = Role::findOrFail($this->editingId);
+            $role = Role::withTrashed()->findOrFail($this->editingId);
             $role->update([
                 'name' => $validated['name'],
                 'description' => $validated['description'],
+            ]);
+            ActivityLog::create([
+                'causer_type' => User::class,
+                'causer_id' => auth()->id(),
+                'action' => 'UPDATE_ROLE',
+                'description' => 'Updated role: '.$role->name,
+                'ip_address' => request()->ip(),
             ]);
         } else {
             $role = Role::create([
                 'name' => $validated['name'],
                 'guard_name' => 'web',
                 'description' => $validated['description'],
+            ]);
+            ActivityLog::create([
+                'causer_type' => User::class,
+                'causer_id' => auth()->id(),
+                'action' => 'CREATE_ROLE',
+                'description' => 'Created role: '.$role->name,
+                'ip_address' => request()->ip(),
             ]);
         }
 
@@ -85,26 +125,59 @@ class Index extends Component
 
     public function delete(int $id): void
     {
+        abort_unless(auth()->user()->can('delete-roles'), 403);
         $role = Role::findOrFail($id);
         if ($role->name === 'Admin') {
             session()->flash('error', __('Cannot delete Admin role.'));
+
             return;
         }
         $role->delete();
-        session()->flash('success', __('Role deleted successfully.'));
+        ActivityLog::create([
+            'causer_type' => User::class,
+            'causer_id' => auth()->id(),
+            'action' => 'DELETE_ROLE',
+            'description' => 'Deleted role: '.$role->name,
+            'ip_address' => request()->ip(),
+        ]);
+        $this->selected = [];
+        session()->flash('success', __('Role moved to trash.'));
+    }
+
+    public function bulkDelete(): void
+    {
+        abort_unless(auth()->user()->can('delete-roles'), 403);
+        if (empty($this->selected)) {
+            return;
+        }
+
+        // Prevent deleting Admin role
+        $adminRole = Role::where('name', 'Admin')->first();
+        if ($adminRole && in_array((string) $adminRole->id, $this->selected)) {
+            session()->flash('error', __('Cannot delete Admin role.'));
+            $this->selected = array_diff($this->selected, [(string) $adminRole->id]);
+
+            return;
+        }
+
+        parent::bulkDelete();
     }
 
     public function render()
     {
-        $roles = Role::with('permissions')
-            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$this->search}%"))
-            ->latest()
-            ->paginate($this->perPage);
+        abort_unless(auth()->user()->can('view-roles'), 403);
+        $escaped = $this->getEscapedSearch();
+        $query = Role::with('permissions')
+            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));
+
+        $query = $this->applySoftDeleteFilter($query);
+        $roles = $query->latest()->paginate($this->perPage);
 
         // Group permissions dynamically by module name (derived from permission name: action-module)
         $groupedPermissions = Permission::all()->groupBy(function ($permission) {
             $parts = explode('-', $permission->name);
             array_shift($parts); // remove action (view, create, edit, delete, manage)
+
             return implode('-', $parts) ?: 'general';
         });
 

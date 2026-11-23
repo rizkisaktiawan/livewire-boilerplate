@@ -14,7 +14,7 @@ This documentation acts as the **Single Source of Truth (SSOT)** for both human 
 4. [Frontend Architecture](FRONTEND.md) — Livewire 4, Flux UI, Tailwind CSS v4, and Vite Plus bundling.
 5. [UI/UX Design Guidelines](DESIGN.md) — Neutral slate scale, typography, layout principles, and component standards.
 6. [Infrastructure & Deployment](INFRASTRUCTURE.md) — Environment setup, PHP 8.3, database configuration, and build pipelines.
-7. [Developer & AI Workflow](WORKFLOW.md) — Adding modules, testing with Pest, static analysis with Larastan, and linting.
+7. [Developer & AI Workflow](WORKFLOW.md) — Adding modules, testing with Pest, static analysis with Larastan, linting, and AI tooling (Laravel Boost).
 8. [AI Agents Guidelines](AGENTS.md) — Operational instructions, code generation rules, and safety guardrails for AI assistants.
 9. [Project Roadmap & TODO](TODO.md) — Current sprint goals, backlog, and milestone tracking.
 
@@ -25,7 +25,7 @@ This documentation acts as the **Single Source of Truth (SSOT)** for both human 
 ```bash
 # Clone and setup repository
 composer setup
-npm run dev
+composer dev
 ```
 
 For detailed setup instructions, see [Infrastructure & Deployment](INFRASTRUCTURE.md).

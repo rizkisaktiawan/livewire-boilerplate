@@ -101,7 +101,7 @@ class UserManagement extends Component
     {
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $this->editingUserId],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$this->editingUserId],
             'department_id' => ['nullable', 'exists:departments,id'],
             'role_id' => ['nullable', 'exists:roles,id'],
         ];
@@ -148,6 +148,7 @@ class UserManagement extends Component
         $user = User::findOrFail($id);
         if ($user->id === auth()->id()) {
             session()->flash('error', __('You cannot delete your own account.'));
+
             return;
         }
         $user->delete();
@@ -180,7 +181,7 @@ class UserManagement extends Component
     {
         $validated = $this->validate([
             'roleName' => ['required', 'string', 'max:255'],
-            'roleSlug' => ['required', 'string', 'max:255', 'unique:roles,slug,' . $this->editingRoleId],
+            'roleSlug' => ['required', 'string', 'max:255', 'unique:roles,slug,'.$this->editingRoleId],
             'roleDescription' => ['nullable', 'string'],
         ]);
 
@@ -233,7 +234,7 @@ class UserManagement extends Component
     public function saveDepartment(): void
     {
         $validated = $this->validate([
-            'deptName' => ['required', 'string', 'max:255', 'unique:departments,name,' . $this->editingDepartmentId],
+            'deptName' => ['required', 'string', 'max:255', 'unique:departments,name,'.$this->editingDepartmentId],
             'deptDescription' => ['nullable', 'string'],
         ]);
 

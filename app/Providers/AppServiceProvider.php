@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +25,21 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureBladeDirectives();
+    }
+
+    /**
+     * Register custom Blade directives for date formatting.
+     */
+    protected function configureBladeDirectives(): void
+    {
+        Blade::directive('datetime', function ($expression) {
+            return "<?php echo format_datetime($expression); ?>";
+        });
+
+        Blade::directive('formatted_date', function ($expression) {
+            return "<?php echo format_date($expression); ?>";
+        });
     }
 
     /**

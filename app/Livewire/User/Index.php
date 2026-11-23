@@ -2,22 +2,31 @@
 
 namespace App\Livewire\User;
 
+use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
+use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination;
+    use WithBulkActionsAndSoftDeletes, WithFileUploads, WithPagination;
 
     public string $search = '';
 
     public int $perPage = 10;
 
     public bool $showModal = false;
+
+    public bool $showImportModal = false;
+
+    public $csvFile;
 
     public ?int $editingId = null;
 
@@ -31,23 +40,48 @@ class Index extends Component
 
     public ?int $role_id = null;
 
+    public function getModelClass(): string
+    {
+        return User::class;
+    }
+
+    protected function getEscapedSearch(): string
+    {
+        return addcslashes($this->search, '%_\\');
+    }
+
+    public function getQuery()
+    {
+        $escaped = $this->getEscapedSearch();
+
+        return User::when($this->search, fn ($q) => $q->where(function ($sub) use ($escaped) {
+            $sub->where('name', 'like', "%{$escaped}%")
+                ->orWhere('email', 'like', "%{$escaped}%");
+        }));
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
     }
 
     public function updatedPerPage(): void
     {
         $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
     }
 
     public function openModal(?int $id = null): void
     {
+        abort_unless(auth()->user()->can($id ? 'edit-users' : 'create-users'), 403);
         $this->resetValidation();
         $this->editingId = $id;
 
         if ($id) {
-            $user = User::with('roles')->find($id);
+            $user = User::with('roles')->withTrashed()->find($id);
             if ($user) {
                 $this->name = $user->name;
                 $this->email = $user->email;
@@ -66,17 +100,116 @@ class Index extends Component
         $this->showModal = true;
     }
 
+    public function openImportModal(): void
+    {
+        abort_unless(auth()->user()->can('create-users'), 403);
+        $this->resetValidation();
+        $this->csvFile = null;
+        $this->showImportModal = true;
+    }
+
+    public function exportUsers()
+    {
+        abort_unless(auth()->user()->can('view-users'), 403);
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['ID', 'Name', 'Email', 'Department', 'Roles', 'Created At']);
+
+            $escaped = $this->getEscapedSearch();
+            $query = User::with(['department', 'roles'])
+                ->when($this->search, fn ($q) => $q->where(function ($sub) use ($escaped) {
+                    $sub->where('name', 'like', "%{$escaped}%")
+                        ->orWhere('email', 'like', "%{$escaped}%");
+                }));
+            $query = $this->applySoftDeleteFilter($query);
+
+            $query->chunk(100, function ($users) use ($handle) {
+                foreach ($users as $user) {
+                    fputcsv($handle, [
+                        $user->id,
+                        $user->name,
+                        $user->email,
+                        $user->department?->name ?? '',
+                        $user->roles->pluck('name')->implode(', '),
+                        $user->created_at,
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, 'users-'.date('Y-m-d').'.csv');
+    }
+
+    public function importUsers()
+    {
+        abort_unless(auth()->user()->can('create-users'), 403);
+        $this->validate([
+            'csvFile' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
+        ]);
+
+        $path = $this->csvFile->getRealPath();
+        $handle = fopen($path, 'r');
+
+        // Skip header
+        fgetcsv($handle);
+
+        $importedCount = 0;
+        while (($row = fgetcsv($handle)) !== false) {
+            if (count($row) >= 2) {
+                $name = trim($row[0]);
+                $email = trim($row[1]);
+                $deptName = isset($row[2]) ? trim($row[2]) : null;
+                $password = isset($row[3]) && ! empty(trim($row[3])) ? trim($row[3]) : Str::password(16);
+
+                if (! empty($name) && ! empty($email)) {
+                    $departmentId = null;
+                    if (! empty($deptName)) {
+                        $department = Department::firstOrCreate(['name' => $deptName]);
+                        $departmentId = $department->id;
+                    }
+
+                    User::updateOrCreate(
+                        ['email' => $email],
+                        [
+                            'name' => $name,
+                            'password' => Hash::make($password),
+                            'department_id' => $departmentId,
+                            'email_verified_at' => now(),
+                        ]
+                    );
+                    $importedCount++;
+                }
+            }
+        }
+        fclose($handle);
+
+        $this->showImportModal = false;
+        $this->csvFile = null;
+
+        ActivityLog::create([
+            'causer_type' => User::class,
+            'causer_id' => auth()->id(),
+            'action' => 'IMPORT_USERS',
+            'description' => 'Imported '.$importedCount.' users from CSV',
+            'ip_address' => request()->ip(),
+        ]);
+
+        session()->flash('success', __(':count users imported successfully.', ['count' => $importedCount]));
+    }
+
     public function save(): void
     {
+        abort_unless(auth()->user()->can($this->editingId ? 'edit-users' : 'create-users'), 403);
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $this->editingId],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$this->editingId],
             'department_id' => ['nullable', 'exists:departments,id'],
             'role_id' => ['nullable', 'exists:roles,id'],
         ];
 
         if (! $this->editingId) {
-            $rules['password'] = ['required', 'string', 'min:8'];
+            // Password not required for new user, handled via invite flow
         } else {
             if (! empty($this->password)) {
                 $rules['password'] = ['string', 'min:8'];
@@ -86,7 +219,7 @@ class Index extends Component
         $validated = $this->validate($rules);
 
         if ($this->editingId) {
-            $user = User::findOrFail($this->editingId);
+            $user = User::withTrashed()->findOrFail($this->editingId);
             $data = [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -96,13 +229,35 @@ class Index extends Component
                 $data['password'] = Hash::make($this->password);
             }
             $user->update($data);
+            ActivityLog::create([
+                'causer_type' => User::class,
+                'causer_id' => auth()->id(),
+                'action' => 'UPDATE_USER',
+                'description' => 'Updated user: '.$user->name,
+                'ip_address' => request()->ip(),
+            ]);
         } else {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
-                'password' => Hash::make($this->password),
+                'password' => Hash::make(Str::random(32)),
                 'department_id' => $validated['department_id'],
                 'email_verified_at' => now(),
+            ]);
+
+            try {
+                $token = Password::createToken($user);
+                $user->sendPasswordResetNotification($token);
+            } catch (\Throwable $e) {
+                // Ignore if mail driver fails in test environment
+            }
+
+            ActivityLog::create([
+                'causer_type' => User::class,
+                'causer_id' => auth()->id(),
+                'action' => 'INVITE_USER',
+                'description' => 'Invited user: '.$user->name.' ('.$user->email.')',
+                'ip_address' => request()->ip(),
             ]);
         }
 
@@ -121,22 +276,54 @@ class Index extends Component
 
     public function delete(int $id): void
     {
+        abort_unless(auth()->user()->can('delete-users'), 403);
         $user = User::findOrFail($id);
         if ($user->id === auth()->id()) {
             session()->flash('error', __('You cannot delete your own account.'));
+
             return;
         }
         $user->delete();
-        session()->flash('success', __('User deleted successfully.'));
+        ActivityLog::create([
+            'causer_type' => User::class,
+            'causer_id' => auth()->id(),
+            'action' => 'DELETE_USER',
+            'description' => 'Deleted user: '.$user->name,
+            'ip_address' => request()->ip(),
+        ]);
+        $this->selected = [];
+        session()->flash('success', __('User moved to trash.'));
+    }
+
+    public function bulkDelete(): void
+    {
+        abort_unless(auth()->user()->can('delete-users'), 403);
+        if (empty($this->selected)) {
+            return;
+        }
+
+        // Prevent deleting current user
+        if (in_array((string) auth()->id(), $this->selected)) {
+            session()->flash('error', __('You cannot delete your own account in bulk action.'));
+            $this->selected = array_diff($this->selected, [(string) auth()->id()]);
+
+            return;
+        }
+
+        parent::bulkDelete();
     }
 
     public function render()
     {
-        $users = User::with(['department', 'roles'])
-            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$this->search}%")
-                ->orWhere('email', 'like', "%{$this->search}%"))
-            ->latest()
-            ->paginate($this->perPage);
+        $escaped = $this->getEscapedSearch();
+        $query = User::with(['department', 'roles'])
+            ->when($this->search, fn ($q) => $q->where(function ($sub) use ($escaped) {
+                $sub->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%");
+            }));
+
+        $query = $this->applySoftDeleteFilter($query);
+        $users = $query->latest()->paginate($this->perPage);
 
         return view('user.index', [
             'users' => $users,

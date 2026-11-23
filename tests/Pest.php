@@ -1,6 +1,11 @@
 <?php
 
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /*
@@ -16,7 +21,24 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(function () {
+        $this->seed(RolePermissionSeeder::class);
+    })
     ->in('Feature');
+
+function actingAsAdmin(?User $user = null): User
+{
+    $user = $user ?? User::factory()->create();
+    $adminRole = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+    $adminRole->givePermissionTo(Permission::all());
+    if (! $user->hasRole('Admin')) {
+        $user->assignRole($adminRole);
+    }
+    test()->actingAs($user);
+    Livewire::actingAs($user);
+
+    return $user;
+}
 
 /*
 |--------------------------------------------------------------------------

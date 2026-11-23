@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -11,49 +10,57 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // Call Role & Permission Seeder
         $this->call(RolePermissionSeeder::class);
 
-        $user = User::factory()->create([
-            'name' => 'Test User',
+        $user = User::updateOrCreate([
             'email' => 'test@example.com',
+        ], [
+            'name' => 'Test User',
+            'password' => bcrypt('password'),
+            'email_verified_at' => now(),
         ]);
 
-        ActivityLog::create([
-            'user_id' => $user->id,
-            'action' => 'LOGIN',
-            'description' => 'User logged in successfully.',
-            'ip_address' => '127.0.0.1',
-            'created_at' => now()->subMinutes(30),
-        ]);
+        $user->assignRole('Admin');
 
-        ActivityLog::create([
-            'user_id' => $user->id,
-            'action' => 'UPDATE_PROFILE',
-            'description' => 'Updated profile information and email address.',
-            'ip_address' => '127.0.0.1',
-            'created_at' => now()->subMinutes(20),
-        ]);
+        activity()
+            ->causedBy($user)
+            ->tap(function ($activity) {
+                $activity->action = 'LOGIN';
+                $activity->ip_address = '127.0.0.1';
+                $activity->created_at = now()->subMinutes(30);
+                $activity->updated_at = now()->subMinutes(30);
+            })
+            ->log('User logged in successfully.');
 
-        ActivityLog::create([
-            'user_id' => $user->id,
-            'action' => 'ENABLE_2FA',
-            'description' => 'Enabled two-factor authentication for enhanced security.',
-            'ip_address' => '127.0.0.1',
-            'created_at' => now()->subMinutes(10),
-        ]);
+        activity()
+            ->causedBy($user)
+            ->tap(function ($activity) {
+                $activity->action = 'UPDATE_PROFILE';
+                $activity->ip_address = '127.0.0.1';
+                $activity->created_at = now()->subMinutes(20);
+                $activity->updated_at = now()->subMinutes(20);
+            })
+            ->log('Updated profile information and email address.');
 
-        ActivityLog::create([
-            'user_id' => null,
-            'action' => 'SYSTEM_BOOT',
-            'description' => 'System started and cache warmed successfully.',
-            'ip_address' => '127.0.0.1',
-            'created_at' => now()->subMinutes(5),
-        ]);
+        activity()
+            ->causedBy($user)
+            ->tap(function ($activity) {
+                $activity->action = 'ENABLE_2FA';
+                $activity->ip_address = '127.0.0.1';
+                $activity->created_at = now()->subMinutes(10);
+                $activity->updated_at = now()->subMinutes(10);
+            })
+            ->log('Enabled two-factor authentication for enhanced security.');
+
+        activity()
+            ->tap(function ($activity) {
+                $activity->action = 'SYSTEM_BOOT';
+                $activity->ip_address = '127.0.0.1';
+                $activity->created_at = now()->subMinutes(5);
+                $activity->updated_at = now()->subMinutes(5);
+            })
+            ->log('System started and cache warmed successfully.');
     }
 }

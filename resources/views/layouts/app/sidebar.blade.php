@@ -15,7 +15,8 @@
 
         <flux:sidebar.nav>
             <flux:sidebar.group heading="{{ __('Platform') }}" class="grid">
-                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
+                    wire:navigate>
                     {{ __('Dashboard') }}
                 </flux:sidebar.item>
             </flux:sidebar.group>
@@ -24,13 +25,16 @@
             </flux:sidebar.group>
 
             <flux:sidebar.group expandable heading="{{ __('Management') }}" class="grid">
-                <flux:sidebar.item icon="users" :href="route('users.index')" :current="request()->routeIs('users.index')" wire:navigate>
+                <flux:sidebar.item icon="users" :href="route('users.index')"
+                    :current="request()->routeIs('users.index')" wire:navigate>
                     {{ __('Users') }}
                 </flux:sidebar.item>
-                <flux:sidebar.item icon="shield-check" :href="route('roles.index')" :current="request()->routeIs('roles.index')" wire:navigate>
+                <flux:sidebar.item icon="shield-check" :href="route('roles.index')"
+                    :current="request()->routeIs('roles.index')" wire:navigate>
                     {{ __('Roles') }}
                 </flux:sidebar.item>
-                <flux:sidebar.item icon="building-office" :href="route('departments.index')" :current="request()->routeIs('departments.index')" wire:navigate>
+                <flux:sidebar.item icon="building-office" :href="route('departments.index')"
+                    :current="request()->routeIs('departments.index')" wire:navigate>
                     {{ __('Departments') }}
                 </flux:sidebar.item>
             </flux:sidebar.group>
@@ -80,11 +84,21 @@
 
                             <div class="grid flex-1 text-start text-sm leading-tight">
                                 <flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading>
-                                <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
+                                <flux:text class="truncate">{{ auth()->user()->email }} |
+                                    {{ auth()->user()->roles->pluck('name')->join(', ') ?: __('User') }}</flux:text>
                             </div>
                         </div>
                     </div>
                 </flux:menu.radio.group>
+
+                <flux:menu.separator />
+
+                <div class="px-2 py-1.5">
+                    <flux:field variant="inline" class="cursor-pointer">
+                        <flux:label class="text-xs text-zinc-700 dark:text-zinc-300 select-none">{{ __('Dark Mode') }}</flux:label>
+                        <flux:switch x-bind:checked="$flux.appearance === 'dark'" x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" />
+                    </flux:field>
+                </div>
 
                 <flux:menu.separator />
 

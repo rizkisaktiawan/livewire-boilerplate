@@ -10,35 +10,31 @@ use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 
 test('users page can be rendered', function () {
-    $user = User::factory()->create();
+    $user = actingAsAdmin();
 
-    $this->actingAs($user)
-        ->get(route('users.index'))
+    $this->get(route('users.index'))
         ->assertOk()
         ->assertSee('Users');
 });
 
 test('roles page can be rendered', function () {
-    $user = User::factory()->create();
+    $user = actingAsAdmin();
 
-    $this->actingAs($user)
-        ->get(route('roles.index'))
+    $this->get(route('roles.index'))
         ->assertOk()
         ->assertSee('Roles');
 });
 
 test('departments page can be rendered', function () {
-    $user = User::factory()->create();
+    $user = actingAsAdmin();
 
-    $this->actingAs($user)
-        ->get(route('departments.index'))
+    $this->get(route('departments.index'))
         ->assertOk()
         ->assertSee('Departments');
 });
 
 test('department component can manage departments', function () {
-    $user = User::factory()->create();
-    $this->actingAs($user);
+    $user = actingAsAdmin();
 
     Livewire::test(DepartmentIndex::class)
         ->set('name', 'Engineering')
@@ -49,10 +45,9 @@ test('department component can manage departments', function () {
 });
 
 test('role component can manage roles and assign permissions', function () {
-    $user = User::factory()->create();
-    $this->actingAs($user);
+    $user = actingAsAdmin();
 
-    $perm = Permission::create(['name' => 'view-users']);
+    $perm = Permission::firstOrCreate(['name' => 'view-users']);
 
     Livewire::test(RoleIndex::class)
         ->set('name', 'Manager')
@@ -66,8 +61,7 @@ test('role component can manage roles and assign permissions', function () {
 });
 
 test('user component can manage users', function () {
-    $user = User::factory()->create();
-    $this->actingAs($user);
+    $user = actingAsAdmin();
 
     $dept = Department::factory()->create();
     $role = Role::factory()->create();
@@ -75,10 +69,17 @@ test('user component can manage users', function () {
     Livewire::test(UserIndex::class)
         ->set('name', 'John Doe')
         ->set('email', 'john@example.com')
-        ->set('password', 'password123')
         ->set('department_id', $dept->id)
         ->set('role_id', $role->id)
         ->call('save');
 
     expect(User::where('email', 'john@example.com')->exists())->toBeTrue();
+});
+
+test('users can be exported to csv', function () {
+    $user = actingAsAdmin();
+
+    Livewire::test(UserIndex::class)
+        ->call('exportUsers')
+        ->assertFileDownloaded();
 });
