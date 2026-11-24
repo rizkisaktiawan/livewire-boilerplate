@@ -66,6 +66,8 @@
     @include('department.modal')
     <x-confirm-modal name="confirm-department-delete" :title="__('Delete department?')" :description="__('You are about to delete this department. This action cannot be reversed.')" wireClick="deleteConfirmed"
         buttonText="Delete department" />
-    <x-confirm-modal name="confirm-department-restore" wireModel="showRestoreModal" :title="__('Restore department?')" :description="__('This department will be restored and made active again.')" wireClick="restoreConfirmed" buttonText="Restore" variant="primary" />
-    <x-confirm-modal name="confirm-department-force-delete" wireModel="showForceDeleteModal" :title="__('Permanently delete department?')" :description="__('This action cannot be undone and will permanently remove this department.')" wireClick="forceDeleteConfirmed" buttonText="Permanently Delete" />
+    <x-confirm-modal name="confirm-department-restore" wireModel="showRestoreModal" :title="__('Restore department?')" :description="__('This department will be restored and made active again.')"
+        wireClick="restoreConfirmed" buttonText="Restore" variant="primary" />
+    <x-confirm-modal name="confirm-department-force-delete" wireModel="showForceDeleteModal" :title="__('Permanently delete department?')"
+        :description="__('This action cannot be undone and will permanently remove this department.')" wireClick="forceDeleteConfirmed" buttonText="Permanently Delete" />
 </section>
