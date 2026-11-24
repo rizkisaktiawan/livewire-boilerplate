@@ -19,13 +19,13 @@ class Index extends Component
 
     public bool $showModal = false;
 
-    public ?int $editingId = null;
+    public ?string $editingId = null;
 
     public string $name = '';
 
     public string $description = '';
 
-    public ?int $parent_id = null;
+    public ?string $parent_id = null;
 
     public string $viewMode = 'table';
 
@@ -44,19 +44,19 @@ class Index extends Component
         $this->viewMode = $value ? 'tree' : 'table';
     }
 
-    public ?int $deletingId = null;
+    public ?string $deletingId = null;
 
     public bool $showDeleteModal = false;
 
-    public ?int $restoringId = null;
+    public ?string $restoringId = null;
 
     public bool $showRestoreModal = false;
 
-    public ?int $forceDeletingId = null;
+    public ?string $forceDeletingId = null;
 
     public bool $showForceDeleteModal = false;
 
-    public function confirmRestore(int $id): void
+    public function confirmRestore(string $id): void
     {
         abort_unless(auth()->user()->can('delete-departments'), 403);
         $this->restoringId = $id;
@@ -76,7 +76,7 @@ class Index extends Component
         $this->selected = [];
     }
 
-    public function confirmForceDelete(int $id): void
+    public function confirmForceDelete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-departments'), 403);
         $this->forceDeletingId = $id;
@@ -128,7 +128,7 @@ class Index extends Component
         $this->selectAll = false;
     }
 
-    public function openModal(?int $id = null): void
+    public function openModal(?string $id = null): void
     {
         abort_unless(auth()->user()->can($id ? 'edit-departments' : 'create-departments'), 403);
         $this->resetValidation();
@@ -200,17 +200,38 @@ class Index extends Component
         session()->flash('success', __('Department saved successfully.'));
     }
 
-    public function confirmDelete(int $id): void
+    public function confirmDelete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-departments'), 403);
+        $dept = Department::findOrFail($id);
+        if ($dept->users()->exists()) {
+            session()->flash('error', __('Cannot delete department because it has assigned users.'));
+
+            return;
+        }
+        if ($dept->children()->exists()) {
+            session()->flash('error', __('Cannot delete department because it has sub-departments.'));
+
+            return;
+        }
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
 
-    public function delete(int $id): void
+    public function delete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-departments'), 403);
         $dept = Department::findOrFail($id);
+        if ($dept->users()->exists()) {
+            session()->flash('error', __('Cannot delete department because it has assigned users.'));
+
+            return;
+        }
+        if ($dept->children()->exists()) {
+            session()->flash('error', __('Cannot delete department because it has sub-departments.'));
+
+            return;
+        }
         $dept->delete();
         ActivityLog::create([
             'causer_type' => User::class,
@@ -228,15 +249,21 @@ class Index extends Component
         abort_unless(auth()->user()->can('delete-departments'), 403);
         if ($this->deletingId) {
             $dept = Department::findOrFail($this->deletingId);
-            $dept->delete();
-            ActivityLog::create([
-                'causer_type' => User::class,
-                'causer_id' => auth()->id(),
-                'action' => 'DELETE_DEPARTMENT',
-                'description' => 'Deleted department: '.$dept->name,
-                'ip_address' => request()->ip(),
-            ]);
-            session()->flash('success', __('Department moved to trash.'));
+            if ($dept->users()->exists()) {
+                session()->flash('error', __('Cannot delete department because it has assigned users.'));
+            } elseif ($dept->children()->exists()) {
+                session()->flash('error', __('Cannot delete department because it has sub-departments.'));
+            } else {
+                $dept->delete();
+                ActivityLog::create([
+                    'causer_type' => User::class,
+                    'causer_id' => auth()->id(),
+                    'action' => 'DELETE_DEPARTMENT',
+                    'description' => 'Deleted department: '.$dept->name,
+                    'ip_address' => request()->ip(),
+                ]);
+                session()->flash('success', __('Department moved to trash.'));
+            }
         }
         $this->showDeleteModal = false;
         $this->deletingId = null;
@@ -247,6 +274,19 @@ class Index extends Component
     {
         abort_unless(auth()->user()->can('delete-departments'), 403);
         if (empty($this->selected)) {
+            return;
+        }
+
+        $assignedDepts = Department::whereIn('id', $this->selected)
+            ->where(function ($query) {
+                $query->has('users')->orHas('children');
+            })
+            ->pluck('name')
+            ->toArray();
+
+        if (! empty($assignedDepts)) {
+            session()->flash('error', __('Cannot delete department(s) with assigned users or sub-departments: :depts', ['depts' => implode(', ', $assignedDepts)]));
+
             return;
         }
 

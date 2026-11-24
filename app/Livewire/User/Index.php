@@ -28,7 +28,7 @@ class Index extends Component
 
     public $csvFile;
 
-    public ?int $editingId = null;
+    public ?string $editingId = null;
 
     public string $name = '';
 
@@ -36,23 +36,23 @@ class Index extends Component
 
     public string $password = '';
 
-    public ?int $department_id = null;
+    public ?string $department_id = null;
 
-    public ?int $role_id = null;
+    public ?string $role_id = null;
 
-    public ?int $deletingId = null;
+    public ?string $deletingId = null;
 
     public bool $showDeleteModal = false;
 
-    public ?int $restoringId = null;
+    public ?string $restoringId = null;
 
     public bool $showRestoreModal = false;
 
-    public ?int $forceDeletingId = null;
+    public ?string $forceDeletingId = null;
 
     public bool $showForceDeleteModal = false;
 
-    public function confirmDelete(int $id): void
+    public function confirmDelete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-users'), 403);
         $this->deletingId = $id;
@@ -86,7 +86,7 @@ class Index extends Component
         $this->selected = [];
     }
 
-    public function confirmRestore(int $id): void
+    public function confirmRestore(string $id): void
     {
         abort_unless(auth()->user()->can('delete-users'), 403);
         $this->restoringId = $id;
@@ -106,7 +106,7 @@ class Index extends Component
         $this->selected = [];
     }
 
-    public function confirmForceDelete(int $id): void
+    public function confirmForceDelete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-users'), 403);
         $this->forceDeletingId = $id;
@@ -175,7 +175,7 @@ class Index extends Component
         $this->selectAll = false;
     }
 
-    public function openModal(?int $id = null): void
+    public function openModal(?string $id = null): void
     {
         abort_unless(auth()->user()->can($id ? 'edit-users' : 'create-users'), 403);
         $this->resetValidation();
@@ -375,7 +375,7 @@ class Index extends Component
         session()->flash('success', __('User saved successfully.'));
     }
 
-    public function delete(int $id): void
+    public function delete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-users'), 403);
         $user = User::findOrFail($id);

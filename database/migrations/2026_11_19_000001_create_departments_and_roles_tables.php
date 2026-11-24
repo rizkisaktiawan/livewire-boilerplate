@@ -12,14 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('departments', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->string('name')->unique();
             $table->text('description')->nullable();
             $table->timestamps();
         });
 
         Schema::table('users', function (Blueprint $table) {
-            $table->foreignId('department_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUlid('department_id')->nullable()->constrained()->nullOnDelete();
         });
     }
 

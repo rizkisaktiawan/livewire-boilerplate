@@ -33,7 +33,7 @@ class ActivityLogs extends Component
         $this->resetPage();
     }
 
-    public function showDetails(int $id): void
+    public function showDetails(string $id): void
     {
         abort_unless(auth()->user()->can('view-activity-logs'), 403);
         $this->selectedLog = ActivityLog::with('user')->find($id);

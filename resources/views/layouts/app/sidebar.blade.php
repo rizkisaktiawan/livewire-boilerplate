@@ -14,55 +14,45 @@
         </flux:sidebar.header>
 
         <flux:sidebar.nav>
-            <flux:sidebar.group heading="{{ __('Platform') }}" class="grid">
-                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
-                    wire:navigate>
-                    {{ __('Dashboard') }}
-                </flux:sidebar.item>
-            </flux:sidebar.group>
+            <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
+                wire:navigate>
+                {{ __('Dashboard') }}
+            </flux:sidebar.item>
 
-            <flux:sidebar.group heading="{{ __('Master Data') }}" class="grid">
-            </flux:sidebar.group>
-
-            <flux:sidebar.group expandable heading="{{ __('Management') }}" class="grid">
-                <flux:sidebar.item icon="users" :href="route('users.index')"
-                    :current="request()->routeIs('users.index')" wire:navigate>
-                    {{ __('Users') }}
-                </flux:sidebar.item>
-                <flux:sidebar.item icon="shield-check" :href="route('roles.index')"
-                    :current="request()->routeIs('roles.index')" wire:navigate>
-                    {{ __('Roles') }}
-                </flux:sidebar.item>
-                <flux:sidebar.item icon="building-office" :href="route('departments.index')"
-                    :current="request()->routeIs('departments.index')" wire:navigate>
-                    {{ __('Departments') }}
-                </flux:sidebar.item>
-            </flux:sidebar.group>
+            @canany(['view-users', 'view-roles', 'view-departments'])
+                <flux:sidebar.group expandable heading="{{ __('Master Data') }}" class="grid">
+                    @can('view-users')
+                        <flux:sidebar.item icon="users" :href="route('users.index')"
+                            :current="request()->routeIs('users.index')" wire:navigate>
+                            {{ __('Users') }}
+                        </flux:sidebar.item>
+                    @endcan
+                    @can('view-roles')
+                        <flux:sidebar.item icon="shield-check" :href="route('roles.index')"
+                            :current="request()->routeIs('roles.index')" wire:navigate>
+                            {{ __('Roles') }}
+                        </flux:sidebar.item>
+                    @endcan
+                    @can('view-departments')
+                        <flux:sidebar.item icon="building-office" :href="route('departments.index')"
+                            :current="request()->routeIs('departments.index')" wire:navigate>
+                            {{ __('Departments') }}
+                        </flux:sidebar.item>
+                    @endcan
+                </flux:sidebar.group>
+            @endcanany
         </flux:sidebar.nav>
 
         <flux:spacer />
 
-        <flux:sidebar.nav>
-            <flux:sidebar.group :heading="__('System Audit')">
+        @can('view-activity-logs')
+            <flux:sidebar.nav>
                 <flux:sidebar.item icon="clipboard-document-list" :href="route('activity-logs')"
                     :current="request()->routeIs('activity-logs')" wire:navigate>
                     {{ __('Activity Logs') }}
                 </flux:sidebar.item>
-            </flux:sidebar.group>
-        </flux:sidebar.nav>
-
-        {{-- Repository and Documentation menus disabled for internal project usage --}}
-        {{--
-            <flux:sidebar.nav>
-                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                    {{ __('Repository') }}
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire" target="_blank">
-                    {{ __('Documentation') }}
-                </flux:sidebar.item>
             </flux:sidebar.nav>
-            --}}
+        @endcan
 
         <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
     </flux:sidebar>
@@ -95,8 +85,10 @@
 
                 <div class="px-2 py-1.5">
                     <flux:field variant="inline" class="cursor-pointer">
-                        <flux:label class="text-xs text-zinc-700 dark:text-zinc-300 select-none">{{ __('Dark Mode') }}</flux:label>
-                        <flux:switch x-bind:checked="$flux.appearance === 'dark'" x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" />
+                        <flux:label class="text-xs text-zinc-700 dark:text-zinc-300 select-none">{{ __('Dark Mode') }}
+                        </flux:label>
+                        <flux:switch x-bind:checked="$flux.appearance === 'dark'"
+                            x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" />
                     </flux:field>
                 </div>
 

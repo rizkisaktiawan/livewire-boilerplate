@@ -9,12 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('activity_log', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->string('log_name')->nullable()->index();
             $table->text('description');
-            $table->nullableMorphs('subject', 'subject');
+            $table->nullableUlidMorphs('subject', 'subject');
             $table->string('event')->nullable();
-            $table->nullableMorphs('causer', 'causer');
+            $table->nullableUlidMorphs('causer', 'causer');
             $table->string('action')->nullable();
             $table->string('ip_address')->nullable();
             $table->json('attribute_changes')->nullable();

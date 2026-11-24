@@ -17,8 +17,8 @@
                 {{ $logs->firstItem() + $index }}
             </td>
             <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                <flux:avatar :name="$log->user->name ?? 'System'"
-                    :initials="optional($log->user)->initials() ?? 'SYS'" size="xs" />
+                <flux:avatar :name="$log->user->name ?? 'System'" :initials="optional($log->user)->initials() ?? 'SYS'"
+                    size="xs" />
                 {{ optional($log->user)->name ?? __('System / Guest') }}
             </td>
             <td class="px-6 py-4">
@@ -38,7 +38,7 @@
                     <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
 
                     <flux:menu>
-                        <flux:menu.item icon="eye" wire:click="showDetails({{ $log->id }})">
+                        <flux:menu.item icon="eye" wire:click="showDetails('{{ $log->id }}')">
                             {{ __('View Detail') }}
                         </flux:menu.item>
                     </flux:menu>

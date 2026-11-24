@@ -105,12 +105,14 @@
                         <flux:dropdown align="end">
                             <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
                             <flux:menu>
-                                <flux:menu.item icon="pencil-square" wire:click="openUserModal({{ $user->id }})">
+                                <flux:menu.item icon="pencil-square" :disabled="!auth()->user()->can('edit-users')"
+                                    wire:click="openUserModal('{{ $user->id }}')">
                                     {{ __('Edit') }}
                                 </flux:menu.item>
                                 @if ($user->id !== auth()->id())
                                     <flux:menu.item icon="trash" variant="danger"
-                                        wire:click="deleteUser({{ $user->id }})"
+                                        :disabled="!auth()->user()->can('delete-users')"
+                                        wire:click="deleteUser('{{ $user->id }}')"
                                         wire:confirm="{{ __('Are you sure you want to delete this user?') }}">
                                         {{ __('Delete') }}
                                     </flux:menu.item>
@@ -155,11 +157,13 @@
                         <flux:dropdown align="end">
                             <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
                             <flux:menu>
-                                <flux:menu.item icon="pencil-square" wire:click="openRoleModal({{ $role->id }})">
+                                <flux:menu.item icon="pencil-square" :disabled="!auth()->user()->can('edit-roles')"
+                                    wire:click="openRoleModal('{{ $role->id }}')">
                                     {{ __('Edit') }}
                                 </flux:menu.item>
                                 <flux:menu.item icon="trash" variant="danger"
-                                    wire:click="deleteRole({{ $role->id }})"
+                                    :disabled="!auth()->user()->can('delete-roles')"
+                                    wire:click="deleteRole('{{ $role->id }}')"
                                     wire:confirm="{{ __('Are you sure you want to delete this role?') }}">
                                     {{ __('Delete') }}
                                 </flux:menu.item>
@@ -200,11 +204,13 @@
                             <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
                             <flux:menu>
                                 <flux:menu.item icon="pencil-square"
-                                    wire:click="openDepartmentModal({{ $dept->id }})">
+                                    :disabled="!auth()->user()->can('edit-departments')"
+                                    wire:click="openDepartmentModal('{{ $dept->id }}')">
                                     {{ __('Edit') }}
                                 </flux:menu.item>
                                 <flux:menu.item icon="trash" variant="danger"
-                                    wire:click="deleteDepartment({{ $dept->id }})"
+                                    :disabled="!auth()->user()->can('delete-departments')"
+                                    wire:click="deleteDepartment('{{ $dept->id }}')"
                                     wire:confirm="{{ __('Are you sure you want to delete this department?') }}">
                                     {{ __('Delete') }}
                                 </flux:menu.item>
@@ -236,7 +242,8 @@
                 :placeholder="$editingUserId ? __('Leave blank to keep current password') : ''"
                 :required="!$editingUserId" />
 
-            <flux:select wire:model="department_id" label="{{ __('Department') }}" placeholder="{{ __('Select Department') }}">
+            <flux:select wire:model="department_id" label="{{ __('Department') }}"
+                placeholder="{{ __('Select Department') }}">
                 <option value="">{{ __('Select Department') }}</option>
                 @foreach ($departments as $dept)
                     <option value="{{ $dept->id }}">{{ $dept->name }}</option>

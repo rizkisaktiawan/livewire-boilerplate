@@ -52,22 +52,26 @@
                     <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
                     <flux:menu>
                         @if ($role->trashed())
-                            <flux:menu.item icon="arrow-uturn-left" wire:click="confirmRestore({{ $role->id }})">
+                            <flux:menu.item icon="arrow-uturn-left" :disabled="!auth()->user()->can('delete-roles')"
+                                wire:click="confirmRestore('{{ $role->id }}')">
                                 {{ __('Restore') }}
                             </flux:menu.item>
                             @if ($role->name !== 'Admin')
                                 <flux:menu.item icon="trash" variant="danger"
-                                    wire:click="confirmForceDelete({{ $role->id }})">
+                                    :disabled="!auth()->user()->can('delete-roles')"
+                                    wire:click="confirmForceDelete('{{ $role->id }}')">
                                     {{ __('Force Delete') }}
                                 </flux:menu.item>
                             @endif
                         @else
-                            <flux:menu.item icon="pencil-square" wire:click="openModal({{ $role->id }})">
+                            <flux:menu.item icon="pencil-square" :disabled="!auth()->user()->can('edit-roles')"
+                                wire:click="openModal('{{ $role->id }}')">
                                 {{ __('Edit') }}
                             </flux:menu.item>
                             @if ($role->name !== 'Admin')
                                 <flux:menu.item icon="trash" variant="danger"
-                                    wire:click="confirmDelete({{ $role->id }})">
+                                    :disabled="!auth()->user()->can('delete-roles')"
+                                    wire:click="confirmDelete('{{ $role->id }}')">
                                     {{ __('Delete') }}
                                 </flux:menu.item>
                             @endif

@@ -2,17 +2,17 @@
 
 namespace Tests;
 
+use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Fortify\Features;
-use Spatie\Permission\Models\Permission;
 
 abstract class TestCase extends BaseTestCase
 {
     public function actingAs($user, $guard = null)
     {
         $adminRole = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
-        $adminRole->givePermissionTo(Permission::all());
+        $adminRole->syncPermissions(Permission::all());
         if (! $user->hasRole('Admin')) {
             $user->assignRole($adminRole);
         }

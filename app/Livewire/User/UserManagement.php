@@ -22,7 +22,7 @@ class UserManagement extends Component
     // User Form State
     public bool $showUserModal = false;
 
-    public ?int $editingUserId = null;
+    public ?string $editingUserId = null;
 
     public string $name = '';
 
@@ -30,14 +30,14 @@ class UserManagement extends Component
 
     public string $password = '';
 
-    public ?int $department_id = null;
+    public ?string $department_id = null;
 
-    public ?int $role_id = null;
+    public ?string $role_id = null;
 
     // Role Form State
     public bool $showRoleModal = false;
 
-    public ?int $editingRoleId = null;
+    public ?string $editingRoleId = null;
 
     public string $roleName = '';
 
@@ -48,7 +48,7 @@ class UserManagement extends Component
     // Department Form State
     public bool $showDepartmentModal = false;
 
-    public ?int $editingDepartmentId = null;
+    public ?string $editingDepartmentId = null;
 
     public string $deptName = '';
 
@@ -72,7 +72,7 @@ class UserManagement extends Component
     }
 
     // --- User Actions ---
-    public function openUserModal(?int $id = null): void
+    public function openUserModal(?string $id = null): void
     {
         $this->resetValidation();
         $this->editingUserId = $id;
@@ -143,7 +143,7 @@ class UserManagement extends Component
         session()->flash('success', __('User saved successfully.'));
     }
 
-    public function deleteUser(int $id): void
+    public function deleteUser(string $id): void
     {
         $user = User::findOrFail($id);
         if ($user->id === auth()->id()) {
@@ -156,7 +156,7 @@ class UserManagement extends Component
     }
 
     // --- Role Actions ---
-    public function openRoleModal(?int $id = null): void
+    public function openRoleModal(?string $id = null): void
     {
         $this->resetValidation();
         $this->editingRoleId = $id;
@@ -204,15 +204,20 @@ class UserManagement extends Component
         session()->flash('success', __('Role saved successfully.'));
     }
 
-    public function deleteRole(int $id): void
+    public function deleteRole(string $id): void
     {
         $role = Role::findOrFail($id);
+        if ($role->users()->exists()) {
+            session()->flash('error', __('Cannot delete role because it is assigned to users.'));
+
+            return;
+        }
         $role->delete();
         session()->flash('success', __('Role deleted successfully.'));
     }
 
     // --- Department Actions ---
-    public function openDepartmentModal(?int $id = null): void
+    public function openDepartmentModal(?string $id = null): void
     {
         $this->resetValidation();
         $this->editingDepartmentId = $id;
@@ -255,7 +260,7 @@ class UserManagement extends Component
         session()->flash('success', __('Department saved successfully.'));
     }
 
-    public function deleteDepartment(int $id): void
+    public function deleteDepartment(string $id): void
     {
         $dept = Department::findOrFail($id);
         $dept->delete();

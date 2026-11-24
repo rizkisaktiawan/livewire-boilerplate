@@ -33,7 +33,7 @@ trait WithBulkActionsAndSoftDeletes
         $this->selectAll = false;
     }
 
-    public function restore(int $id): void
+    public function restore(string $id): void
     {
         $model = $this->getModelClass()::withTrashed()->findOrFail($id);
         $model->restore();
@@ -41,7 +41,7 @@ trait WithBulkActionsAndSoftDeletes
         session()->flash('success', __('Record restored successfully.'));
     }
 
-    public function forceDelete(int $id): void
+    public function forceDelete(string $id): void
     {
         $model = $this->getModelClass()::withTrashed()->findOrFail($id);
         $model->forceDelete();

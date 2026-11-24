@@ -1,5 +1,10 @@
 <section class="w-full space-y-6">
-    <x-modules.header :title="__('Departments')" :description="__('Manage organizational units and departments.')" :button-text="__('Add Department')" />
+    <x-modules.header :title="__('Departments')" :description="__('Manage organizational units and departments.')">
+        <flux:button variant="primary" icon="plus" wire:click="openModal" size="sm"
+            :disabled="!auth()->user()->can('create-departments')">
+            {{ __('Add Department') }}
+        </flux:button>
+    </x-modules.header>
 
     <x-modules.flash />
 

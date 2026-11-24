@@ -4,10 +4,10 @@ use App\Livewire\Department\Index as DepartmentIndex;
 use App\Livewire\Role\Index as RoleIndex;
 use App\Livewire\User\Index as UserIndex;
 use App\Models\Department;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Permission;
 
 test('users page can be rendered', function () {
     $user = actingAsAdmin();

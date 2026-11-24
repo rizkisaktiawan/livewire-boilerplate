@@ -20,21 +20,21 @@ class Index extends Component
 
     public bool $showModal = false;
 
-    public ?int $editingId = null;
+    public ?string $editingId = null;
 
-    public ?int $deletingId = null;
+    public ?string $deletingId = null;
 
     public bool $showDeleteModal = false;
 
-    public ?int $restoringId = null;
+    public ?string $restoringId = null;
 
     public bool $showRestoreModal = false;
 
-    public ?int $forceDeletingId = null;
+    public ?string $forceDeletingId = null;
 
     public bool $showForceDeleteModal = false;
 
-    public function confirmRestore(int $id): void
+    public function confirmRestore(string $id): void
     {
         abort_unless(auth()->user()->can('delete-roles'), 403);
         $this->restoringId = $id;
@@ -54,7 +54,7 @@ class Index extends Component
         $this->selected = [];
     }
 
-    public function confirmForceDelete(int $id): void
+    public function confirmForceDelete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-roles'), 403);
         $this->forceDeletingId = $id;
@@ -119,7 +119,7 @@ class Index extends Component
         $this->selectAll = false;
     }
 
-    public function openModal(?int $id = null): void
+    public function openModal(?string $id = null): void
     {
         abort_unless(auth()->user()->can($id ? 'edit-roles' : 'create-roles'), 403);
         $this->resetValidation();
@@ -205,12 +205,17 @@ class Index extends Component
         $this->selectedPermissions = [];
     }
 
-    public function confirmDelete(int $id): void
+    public function confirmDelete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-roles'), 403);
         $role = Role::findOrFail($id);
         if ($role->name === 'Admin') {
             session()->flash('error', __('Cannot delete Admin role.'));
+
+            return;
+        }
+        if ($role->users()->exists()) {
+            session()->flash('error', __('Cannot delete role because it is assigned to users.'));
 
             return;
         }
@@ -225,6 +230,8 @@ class Index extends Component
             $role = Role::findOrFail($this->deletingId);
             if ($role->name === 'Admin') {
                 session()->flash('error', __('Cannot delete Admin role.'));
+            } elseif ($role->users()->exists()) {
+                session()->flash('error', __('Cannot delete role because it is assigned to users.'));
             } else {
                 $role->delete();
                 ActivityLog::create([
@@ -242,12 +249,17 @@ class Index extends Component
         $this->selected = [];
     }
 
-    public function delete(int $id): void
+    public function delete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-roles'), 403);
         $role = Role::findOrFail($id);
         if ($role->name === 'Admin') {
             session()->flash('error', __('Cannot delete Admin role.'));
+
+            return;
+        }
+        if ($role->users()->exists()) {
+            session()->flash('error', __('Cannot delete role because it is assigned to users.'));
 
             return;
         }
@@ -275,6 +287,14 @@ class Index extends Component
         if ($adminRole && in_array((string) $adminRole->id, $this->selected)) {
             session()->flash('error', __('Cannot delete Admin role.'));
             $this->selected = array_diff($this->selected, [(string) $adminRole->id]);
+
+            return;
+        }
+
+        // Prevent deleting roles assigned to users
+        $assignedRoles = Role::whereIn('id', $this->selected)->has('users')->pluck('name')->toArray();
+        if (! empty($assignedRoles)) {
+            session()->flash('error', __('Cannot delete role(s) assigned to users: :roles', ['roles' => implode(', ', $assignedRoles)]));
 
             return;
         }

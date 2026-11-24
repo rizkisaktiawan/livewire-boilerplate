@@ -1,11 +1,12 @@
 <?php
 
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /*
@@ -30,9 +31,14 @@ function actingAsAdmin(?User $user = null): User
 {
     $user = $user ?? User::factory()->create();
     $adminRole = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
-    $adminRole->givePermissionTo(Permission::all());
+
+    // Clear permission cache to ensure fresh permissions
+    app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+    $adminRole->syncPermissions(Permission::all());
     if (! $user->hasRole('Admin')) {
         $user->assignRole($adminRole);
+        $user->refresh(); // Refresh to load permissions
     }
     test()->actingAs($user);
     Livewire::actingAs($user);

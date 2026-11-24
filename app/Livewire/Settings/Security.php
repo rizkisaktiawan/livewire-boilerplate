@@ -64,7 +64,7 @@ class Security extends Component
     public bool $showDeleteModal = false;
 
     #[Locked]
-    public ?int $deletingPasskeyId = null;
+    public ?string $deletingPasskeyId = null;
 
     #[Locked]
     public string $deletingPasskeyName = '';
@@ -139,7 +139,7 @@ class Security extends Component
     /**
      * Show the delete confirmation modal.
      */
-    public function confirmDelete(int $passkeyId): void
+    public function confirmDelete(string $passkeyId): void
     {
         $passkey = Auth::user()->passkeys()->findOrFail($passkeyId);
 
