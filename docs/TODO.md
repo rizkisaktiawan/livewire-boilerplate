@@ -10,6 +10,8 @@
 - [x] High-performance Bun package management and asset bundling.
 - [x] Automated CI/CD pipeline configuration (GitHub Actions with Bun & Pest).
 - [x] Comprehensive documentation hub created in `docs/` (SSOT).
+- [x] Security headers middleware (X-Frame-Options, CSP, Permissions-Policy, etc.).
+- [x] Health check endpoint for monitoring and orchestration.
 
 ---
 

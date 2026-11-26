@@ -8,20 +8,23 @@ test('department can be soft deleted, restored, and force deleted', function () 
 
     $department = Department::create(['name' => 'HR Department']);
 
-    Livewire::test('department.index')
-        ->call('delete', $department->id);
+    $deptTest = Livewire::test('department.index');
+    $deptTest->call('confirmDelete', $department->id);
+
+    expect($deptTest->showDeleteModal)->toBeTrue();
+    expect($deptTest->deletingId)->toBe($department->id);
+
+    $deptTest->call('deleteConfirmed');
 
     expect($department->fresh()->trashed())->toBeTrue();
 
-    Livewire::test('department.index')
-        ->set('trashedFilter', 'only')
-        ->call('restore', $department->id);
+    $restoreTest = Livewire::test('department.index');
+    $restoreTest->set('trashedFilter', 'only')->call('restore', $department->id);
 
     expect($department->fresh()->trashed())->toBeFalse();
 
-    Livewire::test('department.index')
-        ->set('trashedFilter', 'only')
-        ->call('forceDelete', $department->id);
+    $forceDeleteTest = Livewire::test('department.index');
+    $forceDeleteTest->set('trashedFilter', 'only')->call('forceDelete', $department->id);
 
     expect(Department::withTrashed()->find($department->id))->toBeNull();
 });

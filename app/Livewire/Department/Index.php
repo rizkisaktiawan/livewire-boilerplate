@@ -203,45 +203,8 @@ class Index extends Component
     public function confirmDelete(string $id): void
     {
         abort_unless(auth()->user()->can('delete-departments'), 403);
-        $dept = Department::findOrFail($id);
-        if ($dept->users()->exists()) {
-            session()->flash('error', __('Cannot delete department because it has assigned users.'));
-
-            return;
-        }
-        if ($dept->children()->exists()) {
-            session()->flash('error', __('Cannot delete department because it has sub-departments.'));
-
-            return;
-        }
         $this->deletingId = $id;
         $this->showDeleteModal = true;
-    }
-
-    public function delete(string $id): void
-    {
-        abort_unless(auth()->user()->can('delete-departments'), 403);
-        $dept = Department::findOrFail($id);
-        if ($dept->users()->exists()) {
-            session()->flash('error', __('Cannot delete department because it has assigned users.'));
-
-            return;
-        }
-        if ($dept->children()->exists()) {
-            session()->flash('error', __('Cannot delete department because it has sub-departments.'));
-
-            return;
-        }
-        $dept->delete();
-        ActivityLog::create([
-            'causer_type' => User::class,
-            'causer_id' => auth()->id(),
-            'action' => 'DELETE_DEPARTMENT',
-            'description' => 'Deleted department: '.$dept->name,
-            'ip_address' => request()->ip(),
-        ]);
-        $this->selected = [];
-        session()->flash('success', __('Department moved to trash.'));
     }
 
     public function deleteConfirmed(): void

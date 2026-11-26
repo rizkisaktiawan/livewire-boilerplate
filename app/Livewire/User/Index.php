@@ -375,27 +375,6 @@ class Index extends Component
         session()->flash('success', __('User saved successfully.'));
     }
 
-    public function delete(string $id): void
-    {
-        abort_unless(auth()->user()->can('delete-users'), 403);
-        $user = User::findOrFail($id);
-        if ($user->id === auth()->id()) {
-            session()->flash('error', __('You cannot delete your own account.'));
-
-            return;
-        }
-        $user->delete();
-        ActivityLog::create([
-            'causer_type' => User::class,
-            'causer_id' => auth()->id(),
-            'action' => 'DELETE_USER',
-            'description' => 'Deleted user: '.$user->name,
-            'ip_address' => request()->ip(),
-        ]);
-        $this->selected = [];
-        session()->flash('success', __('User moved to trash.'));
-    }
-
     public function bulkDelete(): void
     {
         abort_unless(auth()->user()->can('delete-users'), 403);

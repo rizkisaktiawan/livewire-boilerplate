@@ -67,7 +67,7 @@
                         :label="__('Documentation')"
                     />
                 </flux:tooltip>
-                --}}
+            --}}
         </flux:navbar>
 
         <x-desktop-user-menu />
