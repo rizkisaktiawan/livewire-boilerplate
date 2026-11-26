@@ -1,2 +1,1 @@
-*
-!.gitignore
+storage/framework/views/*.php

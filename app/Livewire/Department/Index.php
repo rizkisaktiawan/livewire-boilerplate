@@ -6,6 +6,7 @@ use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
 use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -31,19 +32,6 @@ class Index extends Component
 
     public bool $isTree = false;
 
-    public function setTrashedFilter(string $filter): void
-    {
-        $this->trashedFilter = $filter;
-        $this->resetPage();
-        $this->selected = [];
-        $this->selectAll = false;
-    }
-
-    public function updatedIsTree($value): void
-    {
-        $this->viewMode = $value ? 'tree' : 'table';
-    }
-
     public ?string $deletingId = null;
 
     public bool $showDeleteModal = false;
@@ -56,16 +44,24 @@ class Index extends Component
 
     public bool $showForceDeleteModal = false;
 
+    public function setTrashedFilter(string $filter): void
+    {
+        $this->trashedFilter = $filter;
+        $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
+    }
+
     public function confirmRestore(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-departments'), 403);
+        abort_unless(Auth::user()->can('delete-departments'), 403);
         $this->restoringId = $id;
         $this->showRestoreModal = true;
     }
 
     public function restoreConfirmed(): void
     {
-        abort_unless(auth()->user()->can('delete-departments'), 403);
+        abort_unless(Auth::user()->can('delete-departments'), 403);
         if ($this->restoringId) {
             $dept = Department::withTrashed()->findOrFail($this->restoringId);
             $dept->restore();
@@ -78,14 +74,14 @@ class Index extends Component
 
     public function confirmForceDelete(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-departments'), 403);
+        abort_unless(Auth::user()->can('delete-departments'), 403);
         $this->forceDeletingId = $id;
         $this->showForceDeleteModal = true;
     }
 
     public function forceDeleteConfirmed(): void
     {
-        abort_unless(auth()->user()->can('delete-departments'), 403);
+        abort_unless(Auth::user()->can('delete-departments'), 403);
         if ($this->forceDeletingId) {
             $dept = Department::withTrashed()->findOrFail($this->forceDeletingId);
             $dept->forceDelete();
@@ -128,9 +124,14 @@ class Index extends Component
         $this->selectAll = false;
     }
 
+    public function updatedIsTree($value): void
+    {
+        $this->viewMode = $value ? 'tree' : 'table';
+    }
+
     public function openModal(?string $id = null): void
     {
-        abort_unless(auth()->user()->can($id ? 'edit-departments' : 'create-departments'), 403);
+        abort_unless(Auth::user()->can($id ? 'edit-departments' : 'create-departments'), 403);
         $this->resetValidation();
         $this->editingId = $id;
 
@@ -152,7 +153,7 @@ class Index extends Component
 
     public function save(): void
     {
-        abort_unless(auth()->user()->can($this->editingId ? 'edit-departments' : 'create-departments'), 403);
+        abort_unless(Auth::user()->can($this->editingId ? 'edit-departments' : 'create-departments'), 403);
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255', 'unique:departments,name,'.$this->editingId],
             'description' => ['nullable', 'string'],
@@ -167,6 +168,11 @@ class Index extends Component
             ],
         ]);
 
+        // Convert empty string to null for parent_id (Livewire sends empty string for blank selects)
+        if ($validated['parent_id'] === '') {
+            $validated['parent_id'] = null;
+        }
+
         if ($this->editingId) {
             $dept = Department::withTrashed()->findOrFail($this->editingId);
             $dept->update([
@@ -176,7 +182,7 @@ class Index extends Component
             ]);
             ActivityLog::create([
                 'causer_type' => User::class,
-                'causer_id' => auth()->id(),
+                'causer_id' => Auth::id(),
                 'action' => 'UPDATE_DEPARTMENT',
                 'description' => 'Updated department: '.$dept->name,
                 'ip_address' => request()->ip(),
@@ -189,7 +195,7 @@ class Index extends Component
             ]);
             ActivityLog::create([
                 'causer_type' => User::class,
-                'causer_id' => auth()->id(),
+                'causer_id' => Auth::id(),
                 'action' => 'CREATE_DEPARTMENT',
                 'description' => 'Created department: '.$dept->name,
                 'ip_address' => request()->ip(),
@@ -202,14 +208,14 @@ class Index extends Component
 
     public function confirmDelete(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-departments'), 403);
+        abort_unless(Auth::user()->can('delete-departments'), 403);
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
 
     public function deleteConfirmed(): void
     {
-        abort_unless(auth()->user()->can('delete-departments'), 403);
+        abort_unless(Auth::user()->can('delete-departments'), 403);
         if ($this->deletingId) {
             $dept = Department::findOrFail($this->deletingId);
             if ($dept->users()->exists()) {
@@ -220,7 +226,7 @@ class Index extends Component
                 $dept->delete();
                 ActivityLog::create([
                     'causer_type' => User::class,
-                    'causer_id' => auth()->id(),
+                    'causer_id' => Auth::id(),
                     'action' => 'DELETE_DEPARTMENT',
                     'description' => 'Deleted department: '.$dept->name,
                     'ip_address' => request()->ip(),
@@ -235,7 +241,7 @@ class Index extends Component
 
     public function bulkDelete(): void
     {
-        abort_unless(auth()->user()->can('delete-departments'), 403);
+        abort_unless(Auth::user()->can('delete-departments'), 403);
         if (empty($this->selected)) {
             return;
         }
@@ -261,14 +267,15 @@ class Index extends Component
 
     public function render()
     {
-        abort_unless(auth()->user()->can('view-departments'), 403);
+        abort_unless(Auth::user()->can('view-departments'), 403);
         $escaped = $this->getEscapedSearch();
         $query = Department::with('parent', 'children')
             ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));
         $query = $this->applySoftDeleteFilter($query);
-
         $departments = $query->latest()->paginate($this->perPage);
-        $parentDepartments = Department::when($this->editingId, fn ($q) => $q->where('id', '!=', $this->editingId))->get();
+        $parentDepartments = Department::whereNull('parent_id')
+            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"))
+            ->get();
         $rootDepartments = Department::with('children.children.children.children')
             ->whereNull('parent_id')
             ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"))

@@ -60,6 +60,21 @@ test('role component can manage roles and assign permissions', function () {
     expect($role->hasPermissionTo('view-users'))->toBeTrue();
 });
 
+test('role component requires at least one permission', function () {
+    $user = actingAsAdmin();
+
+    $component = Livewire::test(RoleIndex::class)
+        ->set('name', 'Empty Role')
+        ->set('description', 'Role without permissions')
+        ->set('selectedPermissions', [])
+        ->call('save');
+
+    $component->assertHasErrors('selectedPermissions')
+        ->assertSee('A role must have at least one permission assigned');
+
+    expect(Role::where('name', 'Empty Role')->doesntExist())->toBeTrue();
+});
+
 test('user component can manage users', function () {
     $user = actingAsAdmin();
 

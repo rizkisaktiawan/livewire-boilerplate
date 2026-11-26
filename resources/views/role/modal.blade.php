@@ -66,6 +66,13 @@
                         </div>
                     @endforeach
                 </div>
+
+                @error('selectedPermissions')
+                    <div class="flex items-start gap-2 p-3 mt-2 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                        <flux:icon name="information-circle" class="size-4 text-red-600 dark:text-red-400 mt-0.5" />
+                        <p class="text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
+                    </div>
+                @enderror
             </div>
 
             <div class="flex pt-2">

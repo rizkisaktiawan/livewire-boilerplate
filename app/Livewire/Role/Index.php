@@ -127,6 +127,12 @@ class Index extends Component
 
         if ($id) {
             $role = Role::with('permissions')->withTrashed()->find($id);
+            if ($role && $role->isProtectedForUser(auth()->user())) {
+                session()->flash('error', __('Cannot modify Admin role.'));
+                $this->showModal = false;
+
+                return;
+            }
             if ($role) {
                 $this->name = $role->name;
                 $this->description = $role->description ?? '';
@@ -151,10 +157,27 @@ class Index extends Component
 
         if ($this->editingId) {
             $role = Role::withTrashed()->findOrFail($this->editingId);
+
+            // Prevent editing protected roles (Admin or user cannot manage)
+            if ($role->isProtectedForUser(auth()->user())) {
+                session()->flash('error', __('Cannot modify Admin role.'));
+                $this->showModal = false;
+
+                return;
+            }
+
+            // Require at least one permission for edited roles
+            if (empty($this->selectedPermissions)) {
+                $this->addError('selectedPermissions', __('A role must have at least one permission assigned.'));
+
+                return;
+            }
+
             $role->update([
                 'name' => $validated['name'],
                 'description' => $validated['description'],
             ]);
+            $role->syncPermissions($this->selectedPermissions);
             ActivityLog::create([
                 'causer_type' => User::class,
                 'causer_id' => auth()->id(),
@@ -163,11 +186,19 @@ class Index extends Component
                 'ip_address' => request()->ip(),
             ]);
         } else {
+            // Require at least one permission for new roles
+            if (empty($this->selectedPermissions)) {
+                $this->addError('selectedPermissions', __('A role must have at least one permission assigned.'));
+
+                return;
+            }
+
             $role = Role::create([
                 'name' => $validated['name'],
                 'guard_name' => 'web',
                 'description' => $validated['description'],
             ]);
+            $role->syncPermissions($this->selectedPermissions);
             ActivityLog::create([
                 'causer_type' => User::class,
                 'causer_id' => auth()->id(),
@@ -176,8 +207,6 @@ class Index extends Component
                 'ip_address' => request()->ip(),
             ]);
         }
-
-        $role->syncPermissions($this->selectedPermissions);
 
         $this->showModal = false;
         session()->flash('success', __('Role and permissions saved successfully.'));
@@ -209,7 +238,7 @@ class Index extends Component
     {
         abort_unless(auth()->user()->can('delete-roles'), 403);
         $role = Role::findOrFail($id);
-        if ($role->name === 'Admin') {
+        if ($role->isDeletableByUser(auth()->user()) || $role->name === 'Admin') {
             session()->flash('error', __('Cannot delete Admin role.'));
 
             return;
@@ -228,7 +257,7 @@ class Index extends Component
         abort_unless(auth()->user()->can('delete-roles'), 403);
         if ($this->deletingId) {
             $role = Role::findOrFail($this->deletingId);
-            if ($role->name === 'Admin') {
+            if (! $role->isDeletableByUser(auth()->user())) {
                 session()->flash('error', __('Cannot delete Admin role.'));
             } elseif ($role->users()->exists()) {
                 session()->flash('error', __('Cannot delete role because it is assigned to users.'));
@@ -253,7 +282,7 @@ class Index extends Component
     {
         abort_unless(auth()->user()->can('delete-roles'), 403);
         $role = Role::findOrFail($id);
-        if ($role->name === 'Admin') {
+        if (! $role->isDeletableByUser(auth()->user())) {
             session()->flash('error', __('Cannot delete Admin role.'));
 
             return;

@@ -319,6 +319,14 @@ class Index extends Component
 
         $validated = $this->validate($rules);
 
+        // Convert empty string to null for foreign keys (Livewire sends empty string for blank selects)
+        if ($validated['department_id'] === '') {
+            $validated['department_id'] = null;
+        }
+        if ($validated['role_id'] === '') {
+            $validated['role_id'] = null;
+        }
+
         if ($this->editingId) {
             $user = User::withTrashed()->findOrFail($this->editingId);
             $data = [
@@ -395,6 +403,7 @@ class Index extends Component
 
     public function render()
     {
+        abort_unless(auth()->user()->can('view-users'), 403);
         $escaped = $this->getEscapedSearch();
         $query = User::with(['department', 'roles'])
             ->when($this->search, fn ($q) => $q->where(function ($sub) use ($escaped) {

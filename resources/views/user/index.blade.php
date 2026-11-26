@@ -63,4 +63,3 @@
         wireClick="restoreConfirmed" buttonText="Restore" variant="primary" />
     <x-confirm-modal name="confirm-user-force-delete" wireModel="showForceDeleteModal" :title="__('Permanently delete user?')"
         :description="__('This action cannot be undone and will permanently remove this user.')" wireClick="forceDeleteConfirmed" buttonText="Permanently Delete" />
-</section>

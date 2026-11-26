@@ -4,6 +4,24 @@
             :disabled="!auth()->user()->can('create-departments')">
             {{ __('Add Department') }}
         </flux:button>
+        <?php if ($isTree): ?>
+            <flux:button variant="outline" icon="bars-3" wire:click="$set('isTree', false)" size="sm" active>
+                {{ __('Table') }}
+            </flux:button>
+        <?php else: ?>
+            <flux:button variant="outline" icon="bars-3" wire:click="$set('isTree', false)" size="sm">
+                {{ __('Table') }}
+            </flux:button>
+        <?php endif; ?>
+        <?php if ($isTree): ?>
+            <flux:button variant="outline" icon="chart-bar" wire:click="$set('isTree', true)" size="sm" active>
+                {{ __('Tree') }}
+            </flux:button>
+        <?php else: ?>
+            <flux:button variant="outline" icon="chart-bar" wire:click="$set('isTree', true)" size="sm">
+                {{ __('Tree') }}
+            </flux:button>
+        <?php endif; ?>
     </x-modules.header>
 
     <x-modules.flash />
@@ -16,57 +34,42 @@
         </div>
 
         <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-            <div
-                class="inline-flex p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/60 text-xs font-medium">
-                <button type="button" wire:click="$set('isTree', false)"
-                    class="px-3 py-1.5 rounded-lg transition {{ !$isTree ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
-                    {{ __('Table') }}
+            <div class="inline-flex p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-800 text-xs font-medium">
+                <button type="button" wire:click="setTrashedFilter('')"
+                    class="px-3 py-1.5 rounded-lg transition {{ $trashedFilter === '' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
+                    {{ __('Active') }}
                 </button>
-                <button type="button" wire:click="$set('isTree', true)"
-                    class="px-3 py-1.5 rounded-lg transition {{ $isTree ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
-                    {{ __('Tree') }}
+                <button type="button" wire:click="setTrashedFilter('only')"
+                    class="px-3 py-1.5 rounded-lg transition {{ $trashedFilter === 'only' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
+                    {{ __('Trash Bin') }}
                 </button>
             </div>
-
-            @if (!$isTree)
-                <div
-                    class="inline-flex p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/60 text-xs font-medium">
-                    <button type="button" wire:click="setTrashedFilter('')"
-                        class="px-3 py-1.5 rounded-lg transition {{ $trashedFilter === '' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
-                        {{ __('Active') }}
-                    </button>
-                    <button type="button" wire:click="setTrashedFilter('only')"
-                        class="px-3 py-1.5 rounded-lg transition {{ $trashedFilter === 'only' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
-                        {{ __('Trash Bin') }}
-                    </button>
-                </div>
-            @endif
         </div>
     </div>
 
-    @if (!$isTree)
-        <x-modules.bulk-actions :selected="$selected">
-            @if ($trashedFilter === 'only')
-                <flux:button size="sm" variant="primary" wire:click="bulkRestore"
-                    class="bg-emerald-600 hover:bg-emerald-500 text-white">
-                    {{ __('Restore Selected') }}
-                </flux:button>
-                <flux:button size="sm" variant="danger" wire:click="bulkForceDelete"
-                    wire:confirm="{{ __('Are you sure you want to permanently delete selected items?') }}">
-                    {{ __('Force Delete') }}
-                </flux:button>
-            @else
-                <flux:button size="sm" variant="danger" wire:click="bulkDelete"
-                    wire:confirm="{{ __('Are you sure you want to move selected items to trash?') }}">
-                    {{ __('Delete Selected') }}
-                </flux:button>
-            @endif
-        </x-modules.bulk-actions>
+    <x-modules.bulk-actions :selected="$selected">
+        @if ($trashedFilter === 'only')
+            <flux:button size="sm" variant="primary" wire:click="bulkRestore"
+                class="bg-emerald-600 hover:bg-emerald-500 text-white">
+                {{ __('Restore Selected') }}
+            </flux:button>
+            <flux:button size="sm" variant="danger" wire:click="bulkForceDelete"
+                wire:confirm="{{ __('Are you sure you want to permanently delete selected items?') }}">
+                {{ __('Force Delete') }}
+            </flux:button>
+        @else
+            <flux:button size="sm" variant="danger" wire:click="bulkDelete"
+                wire:confirm="{{ __('Are you sure you want to move selected items to trash?') }}">
+                {{ __('Delete Selected') }}
+            </flux:button>
+        @endif
+    </x-modules.bulk-actions>
 
+    <?php if (!$isTree): ?>
         @include('department.table')
-    @else
+    <?php else: ?>
         @include('department.tree')
-    @endif
+    <?php endif; ?>
 
     @include('department.modal')
     <x-confirm-modal name="confirm-department-delete" :title="__('Delete department?')" :description="__('You are about to delete this department. This action cannot be reversed.')" wireClick="deleteConfirmed"
