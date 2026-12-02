@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Database\Factories\ActivityLogFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
 
 class ActivityLog extends SpatieActivity
 {
+    /** @use HasFactory<ActivityLogFactory> */
     use HasFactory, HasUlids;
 
     protected $table = 'activity_log';
@@ -25,18 +28,25 @@ class ActivityLog extends SpatieActivity
         'properties',
     ];
 
-    public function user()
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'causer_id');
     }
 
-    public function getActionAttribute($value)
+    public function getActionAttribute(mixed $value): ?string
     {
-        return $value ?? $this->getProperty('action');
+        $action = $value ?? $this->getProperty('action');
+
+        return is_string($action) ? $action : null;
     }
 
-    public function getIpAddressAttribute($value)
+    public function getIpAddressAttribute(mixed $value): ?string
     {
-        return $value ?? $this->getProperty('ip_address');
+        $ipAddress = $value ?? $this->getProperty('ip_address');
+
+        return is_string($ipAddress) ? $ipAddress : null;
     }
 }

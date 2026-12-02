@@ -4,48 +4,14 @@
             :disabled="!auth()->user()->can('create-departments')">
             {{ __('Add Department') }}
         </flux:button>
-        <?php if ($isTree): ?>
-            <flux:button variant="outline" icon="bars-3" wire:click="$set('isTree', false)" size="sm" active>
-                {{ __('Table') }}
-            </flux:button>
-        <?php else: ?>
-            <flux:button variant="outline" icon="bars-3" wire:click="$set('isTree', false)" size="sm">
-                {{ __('Table') }}
-            </flux:button>
-        <?php endif; ?>
-        <?php if ($isTree): ?>
-            <flux:button variant="outline" icon="chart-bar" wire:click="$set('isTree', true)" size="sm" active>
-                {{ __('Tree') }}
-            </flux:button>
-        <?php else: ?>
-            <flux:button variant="outline" icon="chart-bar" wire:click="$set('isTree', true)" size="sm">
-                {{ __('Tree') }}
-            </flux:button>
-        <?php endif; ?>
     </x-modules.header>
 
     <x-modules.flash />
 
-    <div
-        class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-xs">
-        <div class="w-full sm:max-w-sm">
-            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
-                :placeholder="__('Search departments...')" />
-        </div>
-
-        <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-            <div class="inline-flex p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-800 text-xs font-medium">
-                <button type="button" wire:click="setTrashedFilter('')"
-                    class="px-3 py-1.5 rounded-lg transition {{ $trashedFilter === '' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
-                    {{ __('Active') }}
-                </button>
-                <button type="button" wire:click="setTrashedFilter('only')"
-                    class="px-3 py-1.5 rounded-lg transition {{ $trashedFilter === 'only' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs font-semibold' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900' }}">
-                    {{ __('Trash Bin') }}
-                </button>
-            </div>
-        </div>
-    </div>
+    <x-modules.toolbar :placeholder="__('Search departments...')">
+        <x-modules.view-switch :is-tree="$isTree" />
+        <x-modules.status-switch :current="$trashedFilter" />
+    </x-modules.toolbar>
 
     <x-modules.bulk-actions :selected="$selected">
         @if ($trashedFilter === 'only')

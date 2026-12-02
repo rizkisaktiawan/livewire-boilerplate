@@ -7,16 +7,24 @@ use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Index extends Component
 {
-    use WithBulkActionsAndSoftDeletes, WithFileUploads, WithPagination;
+    /** @use WithBulkActionsAndSoftDeletes<User> */
+    use WithBulkActionsAndSoftDeletes, WithFileUploads, WithPagination {
+        WithBulkActionsAndSoftDeletes::bulkDelete as protected traitBulkDelete;
+    }
 
     public string $search = '';
 
@@ -26,7 +34,7 @@ class Index extends Component
 
     public bool $showImportModal = false;
 
-    public $csvFile;
+    public ?TemporaryUploadedFile $csvFile = null;
 
     public ?string $editingId = null;
 
@@ -133,14 +141,6 @@ class Index extends Component
         $this->selected = [];
     }
 
-    public function setTrashedFilter(string $filter): void
-    {
-        $this->trashedFilter = $filter;
-        $this->resetPage();
-        $this->selected = [];
-        $this->selectAll = false;
-    }
-
     public function getModelClass(): string
     {
         return User::class;
@@ -151,7 +151,10 @@ class Index extends Component
         return addcslashes($this->search, '%_\\');
     }
 
-    public function getQuery()
+    /**
+     * @return Builder<User>
+     */
+    public function getQuery(): Builder
     {
         $escaped = $this->getEscapedSearch();
 
@@ -188,7 +191,9 @@ class Index extends Component
                 $this->email = $user->email;
                 $this->password = '';
                 $this->department_id = $user->department_id;
-                $this->role_id = $user->roles->first()?->id;
+
+                $role = $user->roles->first();
+                $this->role_id = $role instanceof Role ? (string) $role->getKey() : null;
             }
         } else {
             $this->name = '';
@@ -209,12 +214,17 @@ class Index extends Component
         $this->showImportModal = true;
     }
 
-    public function exportUsers()
+    public function exportUsers(): StreamedResponse
     {
         abort_unless(auth()->user()->can('view-users'), 403);
 
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
+
+            if ($handle === false) {
+                throw new RuntimeException('Unable to open the CSV output stream.');
+            }
+
             fputcsv($handle, ['ID', 'Name', 'Email', 'Department', 'Roles', 'Created At']);
 
             $escaped = $this->getEscapedSearch();
@@ -231,7 +241,7 @@ class Index extends Component
                         $user->id,
                         $user->name,
                         $user->email,
-                        $user->department?->name ?? '',
+                        $user->department->name ?? '',
                         $user->roles->pluck('name')->implode(', '),
                         $user->created_at,
                     ]);
@@ -242,15 +252,24 @@ class Index extends Component
         }, 'users-'.date('Y-m-d').'.csv');
     }
 
-    public function importUsers()
+    public function importUsers(): void
     {
         abort_unless(auth()->user()->can('create-users'), 403);
         $this->validate([
             'csvFile' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
         ]);
 
-        $path = $this->csvFile->getRealPath();
+        $path = $this->csvFile?->getRealPath();
+
+        if ($path === null) {
+            throw new RuntimeException('Unable to read the uploaded CSV file.');
+        }
+
         $handle = fopen($path, 'r');
+
+        if ($handle === false) {
+            throw new RuntimeException('Unable to open the uploaded CSV file.');
+        }
 
         // Skip header
         fgetcsv($handle);
@@ -398,10 +417,10 @@ class Index extends Component
             return;
         }
 
-        parent::bulkDelete();
+        $this->traitBulkDelete();
     }
 
-    public function render()
+    public function render(): View
     {
         abort_unless(auth()->user()->can('view-users'), 403);
         $escaped = $this->getEscapedSearch();

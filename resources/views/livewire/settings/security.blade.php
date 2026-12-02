@@ -292,6 +292,55 @@
                 </div>
             </section>
         @endif
+
+        <section class="mt-12">
+            <flux:heading>{{ __('Browser Sessions') }}</flux:heading>
+            <flux:subheading>{{ __('Manage and log out your active sessions on other browsers and devices.') }}</flux:subheading>
+
+            <div class="mt-6 space-y-6 text-sm">
+                <flux:text>
+                    {{ __('If necessary, you may log out of all of your other browser sessions across all of your devices. Some of your recent sessions are listed below; however, this list may not be exhaustive. If you feel your account has been compromised, you should also update your password.') }}
+                </flux:text>
+
+                <div class="space-y-3">
+                    @foreach ($this->sessions as $session)
+                        <div class="flex items-center justify-between p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50">
+                            <div class="flex items-center gap-4">
+                                <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800">
+                                    <flux:icon icon="{{ str_contains(strtolower($session['user_agent'] ?? ''), 'mobile') ? 'device-phone-mobile' : 'computer-desktop' }}" variant="micro" class="size-5 text-zinc-500 dark:text-zinc-400" />
+                                </div>
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $session['ip_address'] }}</span>
+                                        @if ($session['is_current'])
+                                            <flux:badge size="sm" color="green">{{ __('This device') }}</flux:badge>
+                                        @endif
+                                    </div>
+                                    <div class="text-xs text-zinc-500 dark:text-zinc-400 truncate max-w-md">
+                                        {{ $session['user_agent'] ?? __('Unknown device') }}
+                                    </div>
+                                    <div class="text-[10px] text-zinc-400">
+                                        {{ __('Last active') }}: {{ $session['last_active'] }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (! $session['is_current'])
+                                <flux:button variant="ghost" size="sm" wire:click="logoutSession('{{ $session['id'] }}')">
+                                    {{ __('Log out') }}
+                                </flux:button>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="flex items-center gap-4 pt-4">
+                    <flux:button variant="danger" wire:click="logoutOtherSessions">
+                        {{ __('Log Out Other Browser Sessions') }}
+                    </flux:button>
+                </div>
+            </div>
+        </section>
     </x-settings.layout>
 
     <flux:modal

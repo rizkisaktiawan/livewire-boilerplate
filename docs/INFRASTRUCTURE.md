@@ -29,13 +29,19 @@ This command installs dependencies, copies environment files, generates keys, ru
 
 ---
 
-## 4. Health Check Endpoint
+## 4. Health Check Endpoints
 
-The application provides a health check endpoint for monitoring and orchestration:
+Two separate probes are exposed so orchestrators can distinguish "the process is
+alive" from "the application can serve traffic":
 
-- **Endpoint**: `GET /health`
-- **Route Name**: `health`
-- **Response**: JSON with status, timestamp, and service checks (database, redis, mail)
+| Endpoint | Kind | Checks | Use for |
+|----------|------|--------|---------|
+| `GET /up` | Liveness | Nothing — the framework responds immediately, no database, cache or mail access | Kubernetes `livenessProbe`, Docker `HEALTHCHECK` fallback |
+| `GET /health` (route name `health`) | Readiness | Database connection, Redis (only when the cache store is `redis`) | `readinessProbe`, load balancer target health |
+
+`/health` returns `200` when every check passes and `503` when any of them fails.
+Mail is intentionally **not** probed: opening an SMTP connection on every probe is
+slow and flaky, and a broken mailer must not take the application out of rotation.
 
 Example response:
 ```json
@@ -44,8 +50,7 @@ Example response:
     "timestamp": "2024-01-15T10:00:00+00:00",
     "checks": {
         "database": true,
-        "redis": true,
-        "mail": true
+        "redis": true
     }
 }
 ```
@@ -61,13 +66,27 @@ The application applies security headers globally via middleware:
 | Header | Value (Production) |
 |--------|-------------------|
 | X-Frame-Options | DENY |
-| X-XSS-Protection | 1; mode=block |
 | X-Content-Type-Options | nosniff |
+| Cross-Origin-Opener-Policy | same-origin |
+| X-Permitted-Cross-Domain-Policies | none |
 | Referrer-Policy | strict-origin-when-cross-origin |
-| Content-Security-Policy | Strict CSP without unsafe-inline/unsafe-eval |
+| Strict-Transport-Security | max-age=31536000; includeSubDomains (only sent over TLS) |
+| Content-Security-Policy | Nonce-based (`script-src`/`style-src`); `'unsafe-eval'` and `style-src-attr 'unsafe-inline'` are still required by Alpine and inline style attributes |
 | Permissions-Policy | Geolocation, camera, microphone, etc. disabled |
 
+The deprecated `X-XSS-Protection` header is deliberately not sent: modern browsers
+ignore it and it can introduce vulnerabilities in older ones.
+
 **Note**: In development mode (local), CSP is relaxed to support Vite dev server with unsafe-inline/unsafe-eval.
+
+### Rate Limiting
+
+Every request in the `web` middleware group — page views **and** Livewire update
+calls — is throttled by the `web` limiter in `AppServiceProvider` (300 requests per
+minute, keyed by authenticated user ID or IP address). Responses carry
+`X-RateLimit-Limit` / `X-RateLimit-Remaining` headers and return `429` with a
+`Retry-After` header once the bucket is empty. Authentication endpoints keep their
+own, stricter limiters.
 
 ---
 
@@ -81,7 +100,7 @@ APP_DEBUG=false
 ```
 
 ### Health Checks for Container Orchestration
-Use `/health` endpoint for Docker/Kubernetes health probes.
+Use `/up` for liveness probes and `/health` for readiness probes (see section 4).
 
 ### Asset Builds
 - Development: `bun run dev` (Vite hot reload)

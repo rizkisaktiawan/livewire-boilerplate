@@ -56,6 +56,34 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Force HTTPS
+    |--------------------------------------------------------------------------
+    |
+    | When TLS terminates at a load balancer or reverse proxy, the application
+    | still needs to generate https:// URLs. Enabled by default in production.
+    |
+    */
+
+    'force_https' => filter_var(
+        env('FORCE_HTTPS', env('APP_ENV', 'production') === 'production'),
+        FILTER_VALIDATE_BOOL,
+    ),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Comma separated list of proxy IPs / CIDR ranges, or "*" to trust every
+    | proxy. Read through the config repository (never env()) so a cached
+    | configuration keeps working in production.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

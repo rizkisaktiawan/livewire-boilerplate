@@ -6,13 +6,18 @@ use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
 use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Spatie\Permission\Models\Permission;
 
 class Index extends Component
 {
-    use WithBulkActionsAndSoftDeletes, WithPagination;
+    /** @use WithBulkActionsAndSoftDeletes<Role> */
+    use WithBulkActionsAndSoftDeletes, WithPagination {
+        WithBulkActionsAndSoftDeletes::bulkDelete as protected traitBulkDelete;
+    }
 
     public string $search = '';
 
@@ -74,18 +79,11 @@ class Index extends Component
         $this->selected = [];
     }
 
-    public function setTrashedFilter(string $filter): void
-    {
-        $this->trashedFilter = $filter;
-        $this->resetPage();
-        $this->selected = [];
-        $this->selectAll = false;
-    }
-
     public string $name = '';
 
     public string $description = '';
 
+    /** @var array<int, string> */
     public array $selectedPermissions = [];
 
     public function getModelClass(): string
@@ -98,7 +96,10 @@ class Index extends Component
         return addcslashes($this->search, '%_\\');
     }
 
-    public function getQuery()
+    /**
+     * @return Builder<Role>
+     */
+    public function getQuery(): Builder
     {
         $escaped = $this->getEscapedSearch();
 
@@ -212,6 +213,9 @@ class Index extends Component
         session()->flash('success', __('Role and permissions saved successfully.'));
     }
 
+    /**
+     * @param  array<int, string>  $permissionNames
+     */
     public function toggleModulePermissions(array $permissionNames): void
     {
         $current = collect($this->selectedPermissions);
@@ -328,10 +332,10 @@ class Index extends Component
             return;
         }
 
-        parent::bulkDelete();
+        $this->traitBulkDelete();
     }
 
-    public function render()
+    public function render(): View
     {
         abort_unless(auth()->user()->can('view-roles'), 403);
         $escaped = $this->getEscapedSearch();

@@ -83,7 +83,7 @@
     @empty
         <tr>
             <td colspan="6" class="px-6 py-12 text-center text-zinc-500">
-                {{ __('No roles found.') }}
+                <x-modules.no-results :search="$search" :label="__('No roles found.')" />
             </td>
         </tr>
     @endforelse

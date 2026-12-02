@@ -1,5 +1,122 @@
-@import 'tailwindcss';
-@import '../../vendor/livewire/flux/dist/flux.css';
+@import "tailwindcss";
+@import "../../vendor/livewire/flux/dist/flux.css";
+
+/* Tom Select Styles */
+@import "tom-select/dist/css/tom-select.css";
+
+/* Theme Tom Select to match Flux input controls (h-10, rounded-lg, zinc).
+   TomSelect appends its dropdown to <body>, so dropdown rules are global
+   and are scoped by the .ts-flux wrapper only where nesting is possible. */
+.ts-flux .ts-wrapper {
+    @apply relative;
+}
+
+/* Suppress the browser's default focus ring on the focusable wrapper;
+   the visible ring is drawn on .ts-control below. */
+.ts-flux .ts-wrapper:focus,
+.ts-flux .ts-wrapper:focus-visible {
+    @apply outline-none;
+}
+
+.ts-flux .ts-control {
+    @apply flex items-center gap-1.5 w-full h-10 box-border py-0 ps-3 pe-9 text-sm rounded-lg
+        bg-white text-zinc-700 placeholder-zinc-400
+        border border-zinc-200 border-b-zinc-300/80 shadow-xs
+        dark:bg-white/10 dark:text-zinc-300 dark:placeholder-zinc-400 dark:border-white/10;
+}
+
+.ts-flux .ts-control input {
+    @apply text-sm text-zinc-700 bg-transparent placeholder-zinc-400
+        dark:text-zinc-300 dark:placeholder-zinc-400;
+}
+
+/* When focused, mirror the project focus ring used on flux inputs. */
+.ts-flux .ts-wrapper.focus .ts-control,
+.ts-flux .ts-wrapper:focus .ts-control {
+    @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground border-zinc-300;
+}
+
+.ts-flux .ts-wrapper.disabled .ts-control {
+    @apply opacity-60;
+}
+
+.ts-flux .ts-control .item {
+    @apply text-zinc-700 dark:text-zinc-300;
+}
+
+/* tom-select hard-codes a white background for the "full" (has a selection)
+   and "input-active" (typing a search term) states:
+     .ts-control, .ts-wrapper.single.input-active .ts-control { background: #fff }
+     .full .ts-control { background-color: #fff }
+   Those selectors (0,3,0) outrank the themed rule above, so in dark mode the
+   control turns white while the text stays zinc-300 — unreadable. Re-assert
+   the themed background for those states. */
+.ts-flux .ts-wrapper.full .ts-control,
+.ts-flux .ts-wrapper.input-active .ts-control {
+    @apply bg-white;
+}
+
+.dark .ts-flux .ts-wrapper.full .ts-control,
+.dark .ts-flux .ts-wrapper.input-active .ts-control {
+    background-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+}
+
+/* The caret triangle. tom-select's prebuilt CSS ships only the RTL override,
+   not the base single-select caret, so define it here to match Flux's chevron. */
+.ts-flux .ts-wrapper.single .ts-control::after {
+    content: ' ';
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 0.75rem;
+    width: 0;
+    height: 0;
+    margin-top: -2.5px;
+    border-style: solid;
+    border-width: 5px 5px 0 5px;
+    border-color: var(--color-zinc-400) transparent transparent transparent;
+}
+
+.ts-flux .ts-wrapper.single.dropdown-active .ts-control::after {
+    margin-top: -4px;
+    border-width: 0 5px 5px 5px;
+    border-color: transparent transparent var(--color-zinc-400) transparent;
+}
+
+.dark .ts-flux .ts-wrapper.single .ts-control::after {
+    border-color: var(--color-zinc-500) transparent transparent transparent;
+}
+
+.dark .ts-flux .ts-wrapper.single.dropdown-active .ts-control::after {
+    border-color: transparent transparent var(--color-zinc-500) transparent;
+}
+
+.ts-flux .ts-wrapper.plugin-remove_button .item .remove {
+    @apply ms-1 text-zinc-400 hover:text-red-500;
+}
+
+/* Dropdown lives on <body> (TomSelect dropdownParent), so these are global. */
+.ts-dropdown {
+    @apply rounded-lg border border-zinc-200 bg-white text-zinc-700 shadow-lg
+        dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300;
+}
+
+.ts-dropdown .ts-dropdown-content {
+    @apply py-1;
+}
+
+.ts-dropdown .active,
+.ts-dropdown .option.active {
+    @apply bg-zinc-100 text-zinc-900 dark:bg-white/10 dark:text-white;
+}
+
+.ts-dropdown .option {
+    @apply px-3 py-1.5 text-sm cursor-pointer;
+}
+
+.ts-dropdown .option.create,
+.ts-dropdown .no-results {
+    @apply px-3 py-1.5 text-sm text-zinc-500;
+}
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -9,7 +126,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans:
+        "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
+        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+        "Noto Color Emoji";
 
     --color-zinc-50: #fafafa;
     --color-zinc-100: #f5f5f5;
@@ -37,7 +157,6 @@
 }
 
 @layer base {
-
     *,
     ::after,
     ::before,
@@ -58,7 +177,7 @@
 }
 
 [data-flux-label] {
-    @apply  !mb-0 !leading-tight;
+    @apply !mb-0 !leading-tight;
 }
 
 input:focus[data-flux-control],
@@ -70,3 +189,9 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Shared module toolbar: the search field needs a visible edge on dark cards,
+   where Flux's default dark:border-white/10 disappears against zinc-900. */
+[data-modules-search] input {
+    @apply dark:border-zinc-700;
+}

@@ -76,7 +76,7 @@
     @empty
         <tr>
             <td colspan="5" class="px-6 py-12 text-center text-zinc-500">
-                {{ __('No departments found.') }}
+                <x-modules.no-results :search="$search" :label="__('No departments found.')" />
             </td>
         </tr>
     @endforelse

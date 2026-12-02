@@ -15,6 +15,7 @@ test('activity logs page can be rendered', function () {
 
 test('activity logs component can paginate and change per page', function () {
     $user = actingAsAdmin();
+    ActivityLog::query()->delete();
 
     // Create 15 activity logs
     ActivityLog::factory()->count(15)->create([
@@ -36,6 +37,7 @@ test('activity logs component can paginate and change per page', function () {
 
 test('activity logs can be searched', function () {
     $user = actingAsAdmin();
+    ActivityLog::query()->delete();
 
     $log1 = ActivityLog::factory()->create([
         'causer_id' => $user->id,

@@ -3,14 +3,27 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Maximum number of requests per minute allowed from a single client.
+     *
+     * Applies to every request in the "web" middleware group, which includes
+     * page views and Livewire update calls.
+     */
+    public const WEB_RATE_LIMIT = 300;
+
     /**
      * Register any application services.
      */
@@ -25,7 +38,75 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureHttps();
+        $this->configureTrustedProxies();
+        $this->configureRateLimiting();
         $this->configureBladeDirectives();
+    }
+
+    /**
+     * Throttle every request handled by the "web" middleware group.
+     *
+     * Guests are keyed by IP address and authenticated users by their ID, so a
+     * single abusive client cannot exhaust the shared NAT address, and Livewire
+     * update calls are covered by the same bucket as page views.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('web', function (Request $request): Limit {
+            return Limit::perMinute(self::WEB_RATE_LIMIT)
+                ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()));
+        });
+    }
+
+    /**
+     * Trust the reverse proxies configured in TRUSTED_PROXIES.
+     *
+     * The middleware callback in bootstrap/app.php runs before the configuration
+     * repository is bound, so the value is applied here instead of there.
+     */
+    public static function configureTrustedProxies(): void
+    {
+        $proxies = static::trustedProxies();
+
+        if ($proxies === null) {
+            return;
+        }
+
+        TrustProxies::at($proxies);
+    }
+
+    /**
+     * Resolve the trusted proxy list from the TRUSTED_PROXIES environment variable.
+     *
+     * Supports a comma separated list of IP addresses/CIDR ranges, or "*" to trust
+     * every proxy (only safe when the app is not directly reachable from the internet).
+     *
+     * @return array<int, string>|string|null
+     */
+    public static function trustedProxies(): array|string|null
+    {
+        $proxies = trim((string) config('app.trusted_proxies'));
+
+        if ($proxies === '') {
+            return null;
+        }
+
+        if ($proxies === '*') {
+            return '*';
+        }
+
+        return array_values(array_filter(array_map('trim', explode(',', $proxies))));
+    }
+
+    /**
+     * Generate https URLs when TLS terminates in front of the application.
+     */
+    protected function configureHttps(): void
+    {
+        if (config('app.force_https')) {
+            URL::forceScheme('https');
+        }
     }
 
     /**

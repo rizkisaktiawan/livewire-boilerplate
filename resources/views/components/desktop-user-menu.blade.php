@@ -41,13 +41,12 @@
             <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
                 {{ __('Settings') }}
             </flux:menu.item>
-            <form method="POST" action="{{ route('logout') }}" class="w-full">
-                @csrf
-                <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle"
+            <flux:modal.trigger name="confirm-logout">
+                <flux:menu.item as="button" type="button" icon="arrow-right-start-on-rectangle"
                     class="w-full cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-300" data-test="logout-button">
                     {{ __('Log out') }}
                 </flux:menu.item>
-            </form>
+            </flux:modal.trigger>
         </flux:menu.radio.group>
     </flux:menu>
 </flux:dropdown>

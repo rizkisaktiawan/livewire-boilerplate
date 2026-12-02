@@ -7,8 +7,9 @@
     <title>{{ $title ?? __('Error') }} — {{ config('app.name', 'Laravel') }}</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @fluxAppearance
-    <script>
+    @php($cspNonce = \Illuminate\Support\Facades\Vite::cspNonce())
+    @fluxAppearance(['nonce' => $cspNonce])
+    <script @if ($cspNonce) nonce="{{ $cspNonce }}" @endif>
         // Automatically apply user theme preference on standalone error pages
         (function() {
             const appearance = localStorage.getItem('flux.appearance') || 'system';

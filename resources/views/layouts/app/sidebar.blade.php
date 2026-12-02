@@ -10,8 +10,13 @@
         class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
         <flux:sidebar.header>
             <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
+            <div class="ms-auto flex items-center gap-1">
+                <livewire:notifications-menu />
+            </div>
             <flux:sidebar.collapse class="lg:hidden" />
         </flux:sidebar.header>
+
+        <livewire:global-search />
 
         <flux:sidebar.nav>
             <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
@@ -61,7 +66,12 @@
     <flux:header class="lg:hidden">
         <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
-        <flux:spacer />
+        <div class="ms-auto flex items-center gap-1">
+            <button type="button" @click="$dispatch('open-global-search')" class="p-2 text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200" title="{{ __('Quick search...') }}">
+                <flux:icon icon="magnifying-glass" variant="micro" class="size-5" />
+            </button>
+            <livewire:notifications-menu />
+        </div>
 
         <flux:dropdown position="top" align="end">
             <flux:profile :initials="auth()->user()->initials()" icon-trailing="chevron-down" />
@@ -102,18 +112,19 @@
 
                 <flux:menu.separator />
 
-                <form method="POST" action="{{ route('logout') }}" class="w-full">
-                    @csrf
-                    <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle"
+                <flux:modal.trigger name="confirm-logout">
+                    <flux:menu.item as="button" type="button" icon="arrow-right-start-on-rectangle"
                         class="w-full cursor-pointer" data-test="logout-button">
                         {{ __('Log out') }}
                     </flux:menu.item>
-                </form>
+                </flux:modal.trigger>
             </flux:menu>
         </flux:dropdown>
     </flux:header>
 
     {{ $slot }}
+
+    <x-logout-confirm />
 
     @persist('toast')
         <flux:toast.group>

@@ -6,13 +6,24 @@ use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
 use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Index extends Component
 {
+    /** @use WithBulkActionsAndSoftDeletes<Department> */
     use WithBulkActionsAndSoftDeletes, WithPagination;
+
+    /**
+     * Page sizes offered by the datatable. Anything else coming from the
+     * client is rejected, otherwise paginate(0) divides by zero.
+     */
+    private const PAGE_SIZES = [10, 25, 50, 100];
 
     public string $search = '';
 
@@ -28,9 +39,15 @@ class Index extends Component
 
     public ?string $parent_id = null;
 
-    public string $viewMode = 'table';
-
     public bool $isTree = false;
+
+    /**
+     * Ids of tree nodes the user folded shut. Kept on the component so the
+     * state survives a re-render; searching ignores it so matches are visible.
+     *
+     * @var array<int, string>
+     */
+    public array $collapsed = [];
 
     public ?string $deletingId = null;
 
@@ -44,12 +61,36 @@ class Index extends Component
 
     public bool $showForceDeleteModal = false;
 
-    public function setTrashedFilter(string $filter): void
+    protected function onTrashedFilterChanged(): void
     {
-        $this->trashedFilter = $filter;
-        $this->resetPage();
-        $this->selected = [];
-        $this->selectAll = false;
+        $this->collapsed = [];
+    }
+
+    public function showTable(): void
+    {
+        $this->isTree = false;
+    }
+
+    public function showTree(): void
+    {
+        $this->isTree = true;
+    }
+
+    public function toggleNode(string $id): void
+    {
+        $this->collapsed = in_array($id, $this->collapsed, true)
+            ? array_values(array_diff($this->collapsed, [$id]))
+            : [...$this->collapsed, $id];
+    }
+
+    public function collapseAll(): void
+    {
+        $this->collapsed = $this->collectCollapsibleIds($this->buildTree());
+    }
+
+    public function expandAll(): void
+    {
+        $this->collapsed = [];
     }
 
     public function confirmRestore(string $id): void
@@ -102,7 +143,10 @@ class Index extends Component
         return addcslashes($this->search, '%_\\');
     }
 
-    public function getQuery()
+    /**
+     * @return Builder<Department>
+     */
+    public function getQuery(): Builder
     {
         $escaped = $this->getEscapedSearch();
 
@@ -119,14 +163,36 @@ class Index extends Component
 
     public function updatedPerPage(): void
     {
+        if (! in_array($this->perPage, self::PAGE_SIZES, true)) {
+            $this->perPage = self::PAGE_SIZES[0];
+        }
+
         $this->resetPage();
         $this->selected = [];
         $this->selectAll = false;
     }
 
-    public function updatedIsTree($value): void
+    /**
+     * Walk up the parent chain of the requested parent. If we meet the record
+     * being edited, the choice would close a loop and make the whole branch
+     * disappear from the tree.
+     */
+    protected function wouldCreateCycle(string $parentId): bool
     {
-        $this->viewMode = $value ? 'tree' : 'table';
+        $parents = Department::withTrashed()->pluck('parent_id', 'id')->all();
+        $visited = [];
+        $cursor = $parentId;
+
+        while ($cursor !== null && ! isset($visited[$cursor])) {
+            if ((string) $cursor === (string) $this->editingId) {
+                return true;
+            }
+
+            $visited[$cursor] = true;
+            $cursor = $parents[$cursor] ?? null;
+        }
+
+        return false;
     }
 
     public function openModal(?string $id = null): void
@@ -159,10 +225,20 @@ class Index extends Component
             'description' => ['nullable', 'string'],
             'parent_id' => [
                 'nullable',
-                'exists:departments,id',
-                function ($attribute, $value, $fail) {
-                    if ($this->editingId && $value == $this->editingId) {
+                Rule::exists('departments', 'id')->whereNull('deleted_at'),
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (! $value) {
+                        return;
+                    }
+
+                    if ($this->editingId && (string) $value === (string) $this->editingId) {
                         $fail(__('A department cannot be its own parent.'));
+
+                        return;
+                    }
+
+                    if ($this->editingId && $this->wouldCreateCycle((string) $value)) {
+                        $fail(__('A department cannot be nested under one of its own sub-departments.'));
                     }
                 },
             ],
@@ -217,8 +293,14 @@ class Index extends Component
     {
         abort_unless(Auth::user()->can('delete-departments'), 403);
         if ($this->deletingId) {
-            $dept = Department::findOrFail($this->deletingId);
-            if ($dept->users()->exists()) {
+            // Trashed rows are outside the default scope, and deleting one again
+            // is a no-op that used to surface as a 404 from the tree view.
+            $dept = Department::withTrashed()->find($this->deletingId);
+            if (! $dept) {
+                session()->flash('error', __('Department not found.'));
+            } elseif ($dept->trashed()) {
+                session()->flash('error', __('This department is already in the trash bin.'));
+            } elseif ($dept->users()->exists()) {
                 session()->flash('error', __('Cannot delete department because it has assigned users.'));
             } elseif ($dept->children()->exists()) {
                 session()->flash('error', __('Cannot delete department because it has sub-departments.'));
@@ -265,26 +347,125 @@ class Index extends Component
         session()->flash('success', __('Selected records deleted successfully.'));
     }
 
-    public function render()
+    /**
+     * Build the whole tree from a single query. Eager loading a fixed number of
+     * levels hid deeper branches behind lazy loads and ignored the trash filter.
+     *
+     * @return Collection<int, Department>
+     */
+    protected function buildTree(): Collection
+    {
+        $departments = $this->applySoftDeleteFilter(Department::query()->withCount('users'))
+            ->orderBy('name')
+            ->get();
+
+        /** @var array<string, array<int, Department>> $byParent */
+        $byParent = [];
+
+        foreach ($departments as $department) {
+            $byParent[$department->parent_id ?? ''][] = $department;
+        }
+
+        $roots = $departments
+            ->filter(fn (Department $department): bool => $department->parent_id === null)
+            ->values()
+            ->map(fn (Department $root): Department => $this->attachChildren($root, [$root->id], $byParent))
+            ->values();
+
+        return $this->search === '' ? $roots : $this->pruneTree($roots);
+    }
+
+    /**
+     * Recursively attach the children of a node, guarding against cycles.
+     *
+     * @param  array<int, string>  $ancestors
+     * @param  array<string, array<int, Department>>  $byParent
+     */
+    protected function attachChildren(Department $node, array $ancestors, array $byParent): Department
+    {
+        $children = [];
+
+        foreach ($byParent[$node->id] ?? [] as $child) {
+            if (in_array($child->id, $ancestors, true)) {
+                continue;
+            }
+
+            $children[] = $this->attachChildren($child, [...$ancestors, $child->id], $byParent);
+        }
+
+        return $node->setRelation('children', new Collection($children));
+    }
+
+    /**
+     * Keep only the nodes that match the search plus the ancestors needed to
+     * reach them, so a hit on a leaf still shows the branch it lives in.
+     *
+     * @param  Collection<int, Department>  $nodes
+     * @return Collection<int, Department>
+     */
+    protected function pruneTree(Collection $nodes): Collection
+    {
+        return $nodes
+            ->flatMap(function (Department $node): array {
+                $children = $this->pruneTree($node->children);
+                $matches = mb_stripos($node->name, $this->search) !== false;
+
+                if (! $matches && $children->isEmpty()) {
+                    return [];
+                }
+
+                return [$node->setRelation('children', $children)];
+            })
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, Department>  $nodes
+     */
+    protected function countTreeNodes(Collection $nodes): int
+    {
+        $total = 0;
+
+        foreach ($nodes as $node) {
+            $total += 1 + $this->countTreeNodes($node->children);
+        }
+
+        return $total;
+    }
+
+    /**
+     * @param  Collection<int, Department>  $nodes
+     * @return array<int, string>
+     */
+    protected function collectCollapsibleIds(Collection $nodes): array
+    {
+        return $nodes->flatMap(fn (Department $node) => $node->children->isNotEmpty()
+            ? [$node->id, ...$this->collectCollapsibleIds($node->children)]
+            : [])->all();
+    }
+
+    public function render(): View
     {
         abort_unless(Auth::user()->can('view-departments'), 403);
-        $escaped = $this->getEscapedSearch();
-        $query = Department::with('parent', 'children')
-            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));
-        $query = $this->applySoftDeleteFilter($query);
-        $departments = $query->latest()->paginate($this->perPage);
-        $parentDepartments = Department::whereNull('parent_id')
-            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"))
-            ->get();
-        $rootDepartments = Department::with('children.children.children.children')
-            ->whereNull('parent_id')
-            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"))
-            ->get();
+
+        $departments = null;
+        $rootDepartments = collect();
+        $treeTotal = 0;
+
+        if ($this->isTree) {
+            $rootDepartments = $this->buildTree();
+            $treeTotal = $this->countTreeNodes($rootDepartments);
+        } else {
+            $escaped = $this->getEscapedSearch();
+            $query = Department::with('parent', 'children')
+                ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));
+            $departments = $this->applySoftDeleteFilter($query)->latest()->paginate($this->perPage);
+        }
 
         return view('department.index', [
             'departments' => $departments,
-            'parentDepartments' => $parentDepartments,
             'rootDepartments' => $rootDepartments,
+            'treeTotal' => $treeTotal,
         ]);
     }
 }

@@ -90,7 +90,7 @@
     @empty
         <tr>
             <td colspan="7" class="px-6 py-12 text-center text-zinc-500">
-                {{ __('No users found.') }}
+                <x-modules.no-results :search="$search" :label="__('No users found.')" />
             </td>
         </tr>
     @endforelse

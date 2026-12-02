@@ -13,8 +13,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Trusted proxies are applied in AppServiceProvider::boot() because this
+        // callback runs before the configuration repository is available.
         $middleware->append([
             SecurityHeaders::class,
+        ]);
+
+        // Global throttle for pages and Livewire updates (see the "web" limiter
+        // registered in AppServiceProvider::configureRateLimiting()).
+        $middleware->web(append: [
+            'throttle:web',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -11,7 +11,8 @@
 
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @fluxAppearance
+    @php($cspNonce = \Illuminate\Support\Facades\Vite::cspNonce())
+    @fluxAppearance(['nonce' => $cspNonce])
 </head>
 
 <body

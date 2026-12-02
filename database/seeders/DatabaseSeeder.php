@@ -14,6 +14,11 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolePermissionSeeder::class);
 
+        // Demo data must never reach a production database.
+        if (app()->isProduction()) {
+            return;
+        }
+
         $user = User::updateOrCreate([
             'email' => 'test@example.com',
         ], [

@@ -9,14 +9,18 @@ use Illuminate\Support\Facades\Redis;
 class HealthCheckController extends Controller
 {
     /**
-     * Health check endpoint for monitoring.
+     * Readiness probe.
+     *
+     * Reports whether the dependencies required to serve traffic are reachable.
+     * Liveness is covered by the framework's `/up` endpoint, which never touches
+     * the database or any external service, and mail is deliberately not probed
+     * here: opening an SMTP connection on every probe is slow and flaky.
      */
     public function __invoke(): JsonResponse
     {
         $checks = [
             'database' => $this->checkDatabase(),
             'redis' => $this->checkRedis(),
-            'mail' => $this->checkMail(),
         ];
 
         $isHealthy = ! in_array(false, $checks, true);
@@ -49,20 +53,6 @@ class HealthCheckController extends Controller
             }
 
             // Skip Redis check if not using Redis
-            return true;
-        } catch (\Exception $e) {
-            return false;
-        }
-    }
-
-    protected function checkMail(): bool
-    {
-        try {
-            if (config('mail.default') === 'smtp' || config('mail.default') === 'ses') {
-                // Basic mail config check - actual connectivity check would require sending test mail
-                return true;
-            }
-
             return true;
         } catch (\Exception $e) {
             return false;

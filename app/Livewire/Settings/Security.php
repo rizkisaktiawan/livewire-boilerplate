@@ -5,7 +5,10 @@ namespace App\Livewire\Settings;
 use App\Concerns\PasswordValidationRules;
 use Exception;
 use Flux\Flux;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
@@ -64,7 +67,7 @@ class Security extends Component
     public bool $showDeleteModal = false;
 
     #[Locked]
-    public ?string $deletingPasskeyId = null;
+    public ?int $deletingPasskeyId = null;
 
     #[Locked]
     public string $deletingPasskeyName = '';
@@ -314,5 +317,33 @@ class Security extends Component
             'description' => __('To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app.'),
             'buttonText' => __('Continue'),
         ];
+    }
+
+    #[Computed]
+    public function sessions(): Collection
+    {
+        return DB::table('sessions')
+            ->where('user_id', Auth::id())
+            ->orderBy('last_activity', 'desc')
+            ->get()
+            ->map(fn ($session) => [
+                'id' => $session->id,
+                'ip_address' => $session->ip_address,
+                'user_agent' => $session->user_agent,
+                'is_current' => request()->hasSession() && $session->id === request()->session()->getId(),
+                'last_active' => Carbon::createFromTimestamp($session->last_activity)->diffForHumans(),
+            ]);
+    }
+
+    public function logoutOtherSessions(): void
+    {
+        Auth::logoutOtherCurrentDevices($this->current_password ?: '');
+        Flux::toast(variant: 'success', text: __('Logged out other active sessions.'));
+    }
+
+    public function logoutSession(string $sessionId): void
+    {
+        DB::table('sessions')->where('id', $sessionId)->where('user_id', Auth::id())->delete();
+        Flux::toast(variant: 'success', text: __('Session terminated.'));
     }
 }

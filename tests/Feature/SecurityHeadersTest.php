@@ -1,41 +1,40 @@
 <?php
 
-test('security headers are applied to responses', function () {
+test('security headers are applied to every response', function () {
     $response = $this->get(route('home'));
 
-    // Basic security headers
     $response->assertHeader('X-Frame-Options', 'DENY')
-        ->assertHeader('X-XSS-Protection', '1; mode=block')
         ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin')
+        ->assertHeader('X-Permitted-Cross-Domain-Policies', 'none')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
         ->assertHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()');
 
-    // CSP header should exist
-    $response->assertHeader('Content-Security-Policy');
+    // The deprecated X-XSS-Protection header is intentionally not sent.
+    $response->assertHeaderMissing('X-XSS-Protection');
 
-    // Verify CSP contains essential directives
     $csp = $response->headers->get('Content-Security-Policy');
+
     expect($csp)->toContain("default-src 'self'")
         ->toContain("frame-ancestors 'none'")
         ->toContain("base-uri 'self'")
         ->toContain("form-action 'self'")
+        ->toContain("object-src 'none'")
         ->toContain('font-src')
         ->toContain('data:');
 });
 
-test('all 6 security headers are present', function () {
-    $response = $this->get(route('home'));
+test('development CSP allows the Vite dev server', function () {
+    $csp = $this->get(route('home'))->headers->get('Content-Security-Policy');
 
-    $expectedHeaders = [
-        'X-Frame-Options',
-        'X-XSS-Protection',
-        'X-Content-Type-Options',
-        'Referrer-Policy',
-        'Content-Security-Policy',
-        'Permissions-Policy',
-    ];
+    expect($csp)->toContain('http:')
+        ->toContain('https:')
+        ->toContain('ws:')
+        ->toContain("'unsafe-inline'")
+        ->toContain("'unsafe-eval'");
+});
 
-    foreach ($expectedHeaders as $header) {
-        $response->assertHeader($header);
-    }
+test('development responses do not send HSTS', function () {
+    $this->get('https://localhost/')
+        ->assertHeaderMissing('Strict-Transport-Security');
 });

@@ -3,8 +3,11 @@
 namespace App\Livewire;
 
 use App\Models\ActivityLog;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithPagination;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ActivityLogs extends Component
 {
@@ -28,6 +31,12 @@ class ActivityLogs extends Component
         $this->resetPage();
     }
 
+    public function clearSearch(): void
+    {
+        $this->search = '';
+        $this->resetPage();
+    }
+
     public function updatingPerPage(): void
     {
         $this->resetPage();
@@ -40,12 +49,17 @@ class ActivityLogs extends Component
         $this->showLogModal = true;
     }
 
-    public function exportLogs()
+    public function exportLogs(): StreamedResponse
     {
         abort_unless(auth()->user()->can('view-activity-logs'), 403);
 
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
+
+            if ($handle === false) {
+                throw new RuntimeException('Unable to open the CSV output stream.');
+            }
+
             fputcsv($handle, ['ID', 'User', 'Action', 'Description', 'IP Address', 'Created At']);
 
             $escaped = $this->getEscapedSearch();
@@ -62,7 +76,7 @@ class ActivityLogs extends Component
                     foreach ($logs as $log) {
                         fputcsv($handle, [
                             $log->id,
-                            $log->user?->name ?? 'System',
+                            $log->user->name ?? 'System',
                             $log->action,
                             $log->description,
                             $log->ip_address,
@@ -75,7 +89,7 @@ class ActivityLogs extends Component
         }, 'activity-logs-'.date('Y-m-d').'.csv');
     }
 
-    public function render()
+    public function render(): View
     {
         abort_unless(auth()->user()->can('view-activity-logs'), 403);
         $escaped = $this->getEscapedSearch();
