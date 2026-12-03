@@ -21,6 +21,23 @@
   with the module namespace (for example `files::index`).
 - **Shared components**: `resources/views/components/modules/` (header, toolbar, flash,
   bulk actions, status switch, empty state).
+- **Datatable primitives**: `resources/views/components/datatable/` — `select-all`,
+  `checkbox`, `row-number`, `row`, `actions`, `empty`, `chip` and `footer`. Tables for every
+  module compose these instead of repeating the same markup; the paginated footer lives in
+  `datatable/footer.blade.php` and is rendered by `<x-datatable>` when a paginator is passed.
+- **Dashboard components**: `resources/views/components/dashboard/` — header, KPI card,
+  analytics chart, recent activity, action breakdown and department summary. The page view
+  only composes them.
+- **Welcome components**: `resources/views/components/welcome/` — header, logo mark, hero,
+  stats, feature matrix, feature cards, tech stack, CTA and footer. Each landing section is
+  its own component, so copy and layout changes stay local.
+
+### Splitting a fat view
+
+Follow the same pattern for any other module: the page view (`resources/views/<module>.blade.php`)
+only composes named Blade components; each component holds one visual section, takes data via
+`@props` and keeps its own Alpine state. Business logic stays in `app/Actions`, Livewire
+components keep only state, validation and authorization.
 
 ## 3. Flux UI Conventions
 
@@ -46,3 +63,6 @@ If the UI shows an old build or a "Unable to locate file in Vite manifest" error
 `config/dashboard.php` lists Blade partials included by `resources/views/dashboard.blade.php`.
 Add a new widget by creating a partial under `resources/views/dashboard/widgets/` and adding
 its view name to that config array.
+
+The report metrics and export rows come from `app/Actions/Reports/BuildDashboardReport.php`;
+the Livewire component only maps the date range and delegates.

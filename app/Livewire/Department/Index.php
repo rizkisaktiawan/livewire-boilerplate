@@ -118,6 +118,15 @@ class Index extends Component
     public function confirmForceDelete(string $id): void
     {
         abort_unless(Gate::allows('delete-departments'), 403);
+
+        $dept = Department::withTrashed()->find($id);
+
+        if (! $dept) {
+            session()->flash('error', __('Department not found.'));
+
+            return;
+        }
+
         $this->forceDeletingId = $id;
         $this->showForceDeleteModal = true;
     }
@@ -263,6 +272,35 @@ class Index extends Component
     public function confirmDelete(string $id): void
     {
         abort_unless(Gate::allows('delete-departments'), 403);
+
+        // Check the guards before opening the dialog so the user sees why the
+        // action is blocked instead of confirming a delete that cannot happen.
+        $dept = Department::withTrashed()->find($id);
+
+        if (! $dept) {
+            session()->flash('error', __('Department not found.'));
+
+            return;
+        }
+
+        if ($dept->trashed()) {
+            session()->flash('error', __('This department is already in the Trash Bin.'));
+
+            return;
+        }
+
+        if ($dept->users()->exists()) {
+            session()->flash('error', __('Cannot delete department because it has assigned users.'));
+
+            return;
+        }
+
+        if ($dept->children()->exists()) {
+            session()->flash('error', __('Cannot delete department because it has sub-departments.'));
+
+            return;
+        }
+
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
@@ -277,7 +315,7 @@ class Index extends Component
             if (! $dept) {
                 session()->flash('error', __('Department not found.'));
             } elseif ($dept->trashed()) {
-                session()->flash('error', __('This department is already in the trash bin.'));
+                session()->flash('error', __('This department is already in the Trash Bin.'));
             } elseif ($dept->users()->exists()) {
                 session()->flash('error', __('Cannot delete department because it has assigned users.'));
             } elseif ($dept->children()->exists()) {
@@ -291,7 +329,7 @@ class Index extends Component
                     'description' => 'Deleted department: '.$dept->name,
                     'ip_address' => request()->ip(),
                 ]);
-                session()->flash('success', __('Department moved to trash.'));
+                session()->flash('success', __('Department moved to the Trash Bin.'));
             }
         }
         $this->showDeleteModal = false;
@@ -322,7 +360,7 @@ class Index extends Component
         $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->delete();
         $this->selected = [];
         $this->selectAll = false;
-        session()->flash('success', __('Selected records deleted successfully.'));
+        session()->flash('success', __('Selected records moved to the Trash Bin.'));
     }
 
     /**

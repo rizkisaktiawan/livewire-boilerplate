@@ -109,6 +109,21 @@ test('activity logs can be filtered by user, model and date', function () {
         ->assertDontSee('OTHER_ACTION');
 });
 
+test('quick date range presets set the filters and reset clears them', function () {
+    actingAsAdmin();
+
+    Livewire::test(ActivityLogs::class)
+        ->call('setDateRange', '7d')
+        ->assertSet('filterDateFrom', now()->subDays(7)->toDateString())
+        ->assertSet('filterDateTo', now()->toDateString())
+        ->assertViewHas('dateRangePreset', '7d')
+        ->call('clearFilters')
+        ->assertSet('filterDateFrom', '')
+        ->assertSet('filterDateTo', '')
+        ->assertViewHas('activeFilterCount', 0)
+        ->assertViewHas('dateRangePreset', 'all');
+});
+
 test('activity logs can be exported to csv, excel, and pdf', function (string $format, string $extension) {
     actingAsAdmin();
     ActivityLog::factory()->create();

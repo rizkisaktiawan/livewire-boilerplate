@@ -82,7 +82,7 @@
                     <flux:button size="sm" variant="ghost" icon="trash" class="text-rose-600 hover:text-rose-500"
                         :disabled="!auth()->user()->can('delete-departments')"
                         wire:click="confirmForceDelete('{{ $dept->id }}')"
-                        title="{{ __('Permanently Delete') }}" aria-label="{{ __('Permanently Delete') }}" />
+                        title="{{ __('Delete Permanently') }}" aria-label="{{ __('Delete Permanently') }}" />
                 @else
                     <flux:button size="sm" variant="ghost" icon="pencil-square"
                         :disabled="!auth()->user()->can('edit-departments')" wire:click="openModal('{{ $dept->id }}')"
@@ -90,7 +90,7 @@
                     <flux:button size="sm" variant="ghost" icon="trash" class="text-rose-600 hover:text-rose-500"
                         :disabled="!auth()->user()->can('delete-departments')"
                         wire:click="confirmDelete('{{ $dept->id }}')"
-                        title="{{ __('Delete') }}" aria-label="{{ __('Delete') }}" />
+                        title="{{ __('Move to Trash') }}" aria-label="{{ __('Move to Trash') }}" />
                 @endif
             </div>
         </div>

@@ -68,6 +68,32 @@ class BuildDashboardReport
     }
 
     /**
+     * Build the summary and action rows for the exported analytics report.
+     *
+     * @return array<int, array<int, mixed>>
+     */
+    public function exportRows(int $days): array
+    {
+        $startDate = now()->subDays($days);
+
+        $rows = [
+            ['Total Users', User::count()],
+            ['New Users (Period)', User::where('created_at', '>=', $startDate)->count()],
+            ['Total Roles', Role::count()],
+            ['Total Departments', Department::count()],
+            ['Activity Logs (Period)', ActivityLog::where('created_at', '>=', $startDate)->count()],
+            [],
+            ['Activity Action', 'Count'],
+        ];
+
+        foreach ($this->actionCounts($days) as $action) {
+            $rows[] = [$action->action, $action->getAttribute('count')];
+        }
+
+        return $rows;
+    }
+
+    /**
      * Return the per-action counts for the export, scoped to a date range.
      *
      * @return Collection<int, ActivityLog>

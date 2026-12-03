@@ -20,7 +20,8 @@
                     <flux:input type="file" wire:model="logo" accept="image/*" />
 
                     @if ($logoPath)
-                        <flux:button type="button" variant="ghost" wire:click="removeLogo">{{ __('Remove') }}</flux:button>
+                        <flux:button type="button" variant="ghost" wire:click="removeLogo"
+                            wire:confirm="{{ __('Remove the application logo?') }}">{{ __('Remove') }}</flux:button>
                     @endif
                 </div>
 

@@ -68,6 +68,15 @@ class Index extends Component
     public function confirmDelete(string $id): void
     {
         abort_unless(Gate::allows('delete-users'), 403);
+
+        // Check the guards before opening the dialog so the user sees why the
+        // action is blocked instead of confirming a delete that cannot happen.
+        if ($id === (string) auth()->id()) {
+            session()->flash('error', __('You cannot delete your own account.'));
+
+            return;
+        }
+
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
@@ -92,7 +101,7 @@ class Index extends Component
                 'description' => 'Deleted user: '.$user->name,
                 'ip_address' => request()->ip(),
             ]);
-            session()->flash('success', __('User moved to trash.'));
+            session()->flash('success', __('User moved to the Trash Bin.'));
         }
         $this->showDeleteModal = false;
         $this->deletingId = null;
@@ -122,6 +131,13 @@ class Index extends Component
     public function confirmForceDelete(string $id): void
     {
         abort_unless(Gate::allows('delete-users'), 403);
+
+        if ($id === (string) auth()->id()) {
+            session()->flash('error', __('You cannot delete your own account.'));
+
+            return;
+        }
+
         $this->forceDeletingId = $id;
         $this->showForceDeleteModal = true;
     }
@@ -225,7 +241,7 @@ class Index extends Component
     {
         abort_unless(Gate::allows('view-users'), 403);
 
-        $headings = ['ID', 'Name', 'Email', 'Department', 'Roles', 'Created At'];
+        $headings = ['ID', 'Name', 'Email', 'Department', 'Roles', 'Status', 'Email Verified', 'Created At'];
         $escaped = $this->getEscapedSearch();
         $query = User::with(['department', 'roles'])
             ->when($this->search, fn ($q) => $q->where(function ($sub) use ($escaped) {
@@ -281,6 +297,8 @@ class Index extends Component
             $user->email,
             $user->department->name ?? '',
             $user->roles->pluck('name')->implode(', '),
+            $user->trashed() ? 'Trashed' : ($user->is_active ? 'Active' : 'Inactive'),
+            $user->email_verified_at ? 'Verified' : 'Unverified',
             $user->created_at,
         ];
     }
@@ -364,11 +382,13 @@ class Index extends Component
             return;
         }
 
-        // Prevent deleting current user
-        if (in_array((string) auth()->id(), $this->selected)) {
-            session()->flash('error', __('You cannot delete your own account in bulk action.'));
-            $this->selected = array_diff($this->selected, [(string) auth()->id()]);
+        // Skip the current account but still delete the rest of the selection.
+        if (in_array((string) auth()->id(), $this->selected, true)) {
+            $this->selected = array_values(array_diff($this->selected, [(string) auth()->id()]));
+            session()->flash('error', __('Your own account was skipped; it cannot be deleted.'));
+        }
 
+        if (empty($this->selected)) {
             return;
         }
 

@@ -117,6 +117,53 @@ test('user component can manage users', function () {
     expect(User::where('email', 'john@example.com')->exists())->toBeTrue();
 });
 
+test('users table shows account status and email verification', function () {
+    actingAsAdmin();
+
+    User::factory()->create(['is_active' => true, 'email_verified_at' => now()]);
+    User::factory()->create(['is_active' => false, 'email_verified_at' => null]);
+
+    Livewire::test(UserIndex::class)
+        ->assertSee('Active')
+        ->assertSee('Inactive')
+        ->assertSee('Verified')
+        ->assertSee('Unverified');
+});
+
+test('a deletable role can be moved to the trash bin', function () {
+    actingAsAdmin();
+
+    $role = Role::factory()->create();
+
+    Livewire::test(RoleIndex::class)
+        ->call('confirmDelete', $role->id)
+        ->assertSet('showDeleteModal', true)
+        ->call('deleteConfirmed');
+
+    expect($role->fresh()->trashed())->toBeTrue();
+});
+
+test('delete confirmation is not opened when the action is not allowed', function () {
+    $admin = actingAsAdmin();
+
+    Livewire::test(UserIndex::class)
+        ->call('confirmDelete', $admin->id)
+        ->assertSet('showDeleteModal', false);
+
+    $role = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+
+    Livewire::test(RoleIndex::class)
+        ->call('confirmDelete', $role->id)
+        ->assertSet('showDeleteModal', false);
+
+    $assignedRole = Role::factory()->create();
+    User::factory()->create()->assignRole($assignedRole);
+
+    Livewire::test(RoleIndex::class)
+        ->call('confirmDelete', $assignedRole->id)
+        ->assertSet('showDeleteModal', false);
+});
+
 test('users can be exported to csv', function () {
     $user = actingAsAdmin();
 

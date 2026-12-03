@@ -63,6 +63,21 @@ class Index extends Component
     public function confirmForceDelete(string $id): void
     {
         abort_unless(Gate::allows('delete-roles'), 403);
+
+        $role = Role::withTrashed()->find($id);
+
+        if (! $role) {
+            session()->flash('error', __('Role not found.'));
+
+            return;
+        }
+
+        if ($role->name === 'Admin') {
+            session()->flash('error', __('The Admin role cannot be deleted.'));
+
+            return;
+        }
+
         $this->forceDeletingId = $id;
         $this->showForceDeleteModal = true;
     }
@@ -72,8 +87,13 @@ class Index extends Component
         abort_unless(Gate::allows('delete-roles'), 403);
         if ($this->forceDeletingId) {
             $role = Role::withTrashed()->findOrFail($this->forceDeletingId);
-            $role->forceDelete();
-            session()->flash('success', __('Role permanently deleted.'));
+
+            if ($role->name === 'Admin') {
+                session()->flash('error', __('The Admin role cannot be deleted.'));
+            } else {
+                $role->forceDelete();
+                session()->flash('success', __('Role permanently deleted.'));
+            }
         }
         $this->showForceDeleteModal = false;
         $this->forceDeletingId = null;
@@ -130,7 +150,7 @@ class Index extends Component
         if ($id) {
             $role = Role::with('permissions')->withTrashed()->find($id);
             if ($role && $role->isProtectedForUser(auth()->user())) {
-                session()->flash('error', __('Cannot modify Admin role.'));
+                session()->flash('error', __('The Admin role cannot be modified.'));
                 $this->showModal = false;
 
                 return;
@@ -165,7 +185,7 @@ class Index extends Component
 
             // Prevent editing protected roles (Admin or user cannot manage)
             if ($role->isProtectedForUser(auth()->user())) {
-                session()->flash('error', __('Cannot modify Admin role.'));
+                session()->flash('error', __('The Admin role cannot be modified.'));
                 $this->showModal = false;
 
                 return;
@@ -245,17 +265,23 @@ class Index extends Component
     public function confirmDelete(string $id): void
     {
         abort_unless(Gate::allows('delete-roles'), 403);
+
         $role = Role::findOrFail($id);
-        if ($role->isDeletableByUser(auth()->user()) || $role->name === 'Admin') {
-            session()->flash('error', __('Cannot delete Admin role.'));
+
+        // Check the guards before opening the dialog so the user sees why the
+        // action is blocked instead of confirming a delete that cannot happen.
+        if (! $role->isDeletableByUser(auth()->user())) {
+            session()->flash('error', __('The Admin role cannot be deleted.'));
 
             return;
         }
+
         if ($role->users()->exists()) {
             session()->flash('error', __('Cannot delete role because it is assigned to users.'));
 
             return;
         }
+
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
@@ -266,7 +292,7 @@ class Index extends Component
         if ($this->deletingId) {
             $role = Role::findOrFail($this->deletingId);
             if (! $role->isDeletableByUser(auth()->user())) {
-                session()->flash('error', __('Cannot delete Admin role.'));
+                session()->flash('error', __('The Admin role cannot be deleted.'));
             } elseif ($role->users()->exists()) {
                 session()->flash('error', __('Cannot delete role because it is assigned to users.'));
             } else {
@@ -278,38 +304,12 @@ class Index extends Component
                     'description' => 'Deleted role: '.$role->name,
                     'ip_address' => request()->ip(),
                 ]);
-                session()->flash('success', __('Role moved to trash.'));
+                session()->flash('success', __('Role moved to the Trash Bin.'));
             }
         }
         $this->deletingId = null;
         $this->showDeleteModal = false;
         $this->selected = [];
-    }
-
-    public function delete(string $id): void
-    {
-        abort_unless(Gate::allows('delete-roles'), 403);
-        $role = Role::findOrFail($id);
-        if (! $role->isDeletableByUser(auth()->user())) {
-            session()->flash('error', __('Cannot delete Admin role.'));
-
-            return;
-        }
-        if ($role->users()->exists()) {
-            session()->flash('error', __('Cannot delete role because it is assigned to users.'));
-
-            return;
-        }
-        $role->delete();
-        ActivityLog::create([
-            'causer_type' => User::class,
-            'causer_id' => auth()->id(),
-            'action' => 'DELETE_ROLE',
-            'description' => 'Deleted role: '.$role->name,
-            'ip_address' => request()->ip(),
-        ]);
-        $this->selected = [];
-        session()->flash('success', __('Role moved to trash.'));
     }
 
     public function bulkDelete(): void
@@ -319,12 +319,14 @@ class Index extends Component
             return;
         }
 
-        // Prevent deleting Admin role
+        // Skip the protected Admin role but still delete the rest of the selection.
         $adminRole = Role::where('name', 'Admin')->first();
-        if ($adminRole && in_array((string) $adminRole->id, $this->selected)) {
-            session()->flash('error', __('Cannot delete Admin role.'));
-            $this->selected = array_diff($this->selected, [(string) $adminRole->id]);
+        if ($adminRole && in_array((string) $adminRole->id, $this->selected, true)) {
+            $this->selected = array_values(array_diff($this->selected, [(string) $adminRole->id]));
+            session()->flash('error', __('The Admin role was skipped; it cannot be deleted.'));
+        }
 
+        if (empty($this->selected)) {
             return;
         }
 

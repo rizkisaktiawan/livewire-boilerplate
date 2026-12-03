@@ -12,44 +12,43 @@
     </x-slot:head>
 
     @forelse ($logs as $index => $log)
-        <tr class="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/35 transition">
-            <td class="px-4 py-4 text-zinc-500">
-                {{ $logs->firstItem() + $index }}
-            </td>
+        <x-datatable.row>
+            <x-datatable.row-number :paginator="$logs" :index="$index" />
+
             <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                 <flux:avatar :name="$log->user->name ?? 'System'" :initials="optional($log->user)->initials() ?? 'SYS'"
                     size="xs" />
                 {{ optional($log->user)->name ?? __('System / Guest') }}
             </td>
+
             <td class="px-6 py-4">
                 <flux:badge size="sm" variant="subtle">{{ $log->action }}</flux:badge>
             </td>
+
             <td class="px-6 py-4 text-zinc-600 dark:text-zinc-400 max-w-xs truncate">
                 {{ $log->description ?? '-' }}
             </td>
+
             <td class="px-6 py-4 font-mono text-zinc-500">
                 {{ $log->ip_address ?? '-' }}
             </td>
+
             <td class="px-6 py-4 text-zinc-500 whitespace-nowrap">
                 {{ $log->created_at?->diffForHumans() ?? '-' }}
             </td>
-            <td class="px-6 py-4 text-end whitespace-nowrap">
-                <flux:dropdown align="end">
-                    <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
 
-                    <flux:menu>
-                        <flux:menu.item icon="eye" wire:click="showDetails('{{ $log->id }}')">
-                            {{ __('View Detail') }}
-                        </flux:menu.item>
-                    </flux:menu>
-                </flux:dropdown>
-            </td>
-        </tr>
+            <x-datatable.actions>
+                <flux:menu.item icon="eye" wire:click="showDetails('{{ $log->id }}')">
+                    {{ __('View Detail') }}
+                </flux:menu.item>
+            </x-datatable.actions>
+        </x-datatable.row>
     @empty
-        <tr>
-            <td colspan="7" class="px-6 py-12 text-center text-zinc-500">
-                <x-modules.no-results :search="$search" :label="__('No activity logs found.')" />
-            </td>
-        </tr>
+        <x-datatable.empty :colspan="7" :search="$search"
+            :label="$activeFilterCount > 0
+                ? __('No activity logs match the current filters.')
+                : __('No activity logs found.')"
+            :filter-action="$activeFilterCount > 0 ? 'clearFilters' : null"
+            :filter-label="$activeFilterCount > 0 ? __('Reset filters') : null" />
     @endforelse
 </x-datatable>

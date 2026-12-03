@@ -46,6 +46,7 @@
                     icon="arrow-path"
                     variant="filled"
                     wire:click="regenerateRecoveryCodes"
+                    wire:confirm="{{ __('Generate new recovery codes? The current codes will stop working immediately.') }}"
                 >
                     {{ __('Regenerate codes') }}
                 </flux:button>

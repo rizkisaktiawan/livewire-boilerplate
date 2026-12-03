@@ -220,6 +220,24 @@ it('offers restore and force delete actions on a trashed tree node', function ()
         ->assertDontSee('confirmForceDelete', false);
 });
 
+it('does not open the delete confirmation when the department is still in use', function () {
+    actingAsAdmin();
+
+    $withUsers = Department::factory()->create(['name' => 'Staffed Unit']);
+    User::factory()->create(['department_id' => $withUsers->id]);
+
+    $withChildren = Department::factory()->create(['name' => 'Parent Unit']);
+    Department::factory()->create(['name' => 'Child Unit', 'parent_id' => $withChildren->id]);
+
+    Livewire::test(Index::class)
+        ->call('confirmDelete', $withUsers->id)
+        ->assertSet('showDeleteModal', false);
+
+    Livewire::test(Index::class)
+        ->call('confirmDelete', $withChildren->id)
+        ->assertSet('showDeleteModal', false);
+});
+
 it('does not error when deleting a department that is already in the trash', function () {
     actingAsAdmin();
 

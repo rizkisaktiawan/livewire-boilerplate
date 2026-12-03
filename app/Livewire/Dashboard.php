@@ -4,10 +4,6 @@ namespace App\Livewire;
 
 use App\Actions\Exports\ExportData;
 use App\Actions\Reports\BuildDashboardReport;
-use App\Models\ActivityLog;
-use App\Models\Department;
-use App\Models\Role;
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
@@ -32,22 +28,9 @@ class Dashboard extends Component
         abort_unless(Gate::allows('export-reports'), 403);
 
         $days = $this->dateRange === 'all' ? 3650 : (int) $this->dateRange;
-        $startDate = now()->subDays($days);
         $filename = 'analytics-report-'.now()->format('Y-m-d');
         $headings = ['Metric', 'Value'];
-        $rows = [
-            ['Total Users', User::count()],
-            ['New Users (Period)', User::where('created_at', '>=', $startDate)->count()],
-            ['Total Roles', Role::count()],
-            ['Total Departments', Department::count()],
-            ['Activity Logs (Period)', ActivityLog::where('created_at', '>=', $startDate)->count()],
-            [],
-            ['Activity Action', 'Count'],
-        ];
-
-        foreach ($report->actionCounts($days) as $action) {
-            $rows[] = [$action->action, $action->getAttribute('count')];
-        }
+        $rows = $report->exportRows($days);
 
         if ($format === 'csv') {
             return response()->streamDownload(function () use ($headings, $rows) {

@@ -13,45 +13,46 @@
         </form>
     </div>
 
-    <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
-        <table class="w-full text-sm">
-            <thead class="bg-zinc-50 dark:bg-zinc-800/50 text-xs uppercase tracking-wider text-zinc-500">
+    <div class="space-y-3">
+        <x-datatable>
+            <x-slot:head>
                 <tr>
-                    <th class="px-4 py-3 text-start">{{ __('Name') }}</th>
-                    <th class="px-4 py-3 text-start">{{ __('Uploaded by') }}</th>
-                    <th class="px-4 py-3 text-start">{{ __('Size') }}</th>
-                    <th class="px-4 py-3 text-end">{{ __('Actions') }}</th>
+                    <th class="px-6 py-3.5">{{ __('Name') }}</th>
+                    <th class="px-6 py-3.5">{{ __('Uploaded by') }}</th>
+                    <th class="px-6 py-3.5">{{ __('Size') }}</th>
+                    <th class="px-6 py-3.5 text-end">{{ __('Actions') }}</th>
                 </tr>
-            </thead>
-            <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
-                @forelse ($attachments as $attachment)
-                    <tr wire:key="attachment-{{ $attachment->id }}">
-                        <td class="px-4 py-3">
-                            <div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $attachment->name }}</div>
-                            <div class="text-xs text-zinc-500">{{ $attachment->mime_type }}</div>
-                        </td>
-                        <td class="px-4 py-3 text-zinc-600 dark:text-zinc-400">{{ $attachment->user?->name ?? __('System') }}</td>
-                        <td class="px-4 py-3 text-zinc-600 dark:text-zinc-400">{{ number_format($attachment->size / 1024, 1) }} KB</td>
-                        <td class="px-4 py-3 text-end">
-                            <div class="flex justify-end gap-2">
-                                <flux:button size="xs" variant="ghost" wire:click="download('{{ $attachment->id }}')">
-                                    {{ __('Download') }}
-                                </flux:button>
-                                <flux:button size="xs" variant="danger" wire:click="delete('{{ $attachment->id }}')"
-                                    wire:confirm="{{ __('Delete this file?') }}">
-                                    {{ __('Delete') }}
-                                </flux:button>
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="4" class="px-4 py-8 text-center text-zinc-500">{{ __('No files uploaded yet.') }}</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+            </x-slot:head>
 
-    {{ $attachments->links() }}
+            @forelse ($attachments as $attachment)
+                <x-datatable.row wire:key="attachment-{{ $attachment->id }}">
+                    <td class="px-6 py-4">
+                        <div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $attachment->name }}</div>
+                        <div class="text-zinc-500 text-[11px]">{{ $attachment->mime_type }}</div>
+                    </td>
+                    <td class="px-6 py-4 text-zinc-600 dark:text-zinc-400">
+                        {{ $attachment->user?->name ?? __('System') }}
+                    </td>
+                    <td class="px-6 py-4 text-zinc-600 dark:text-zinc-400">
+                        {{ number_format($attachment->size / 1024, 1) }} KB
+                    </td>
+                    <td class="px-6 py-4 text-end whitespace-nowrap">
+                        <div class="flex justify-end gap-2">
+                            <flux:button size="xs" variant="ghost" wire:click="download('{{ $attachment->id }}')">
+                                {{ __('Download') }}
+                            </flux:button>
+                            <flux:button size="xs" variant="danger" wire:click="delete('{{ $attachment->id }}')"
+                                wire:confirm="{{ __('Permanently delete “:name”? This cannot be undone.', ['name' => $attachment->name]) }}">
+                                {{ __('Delete Permanently') }}
+                            </flux:button>
+                        </div>
+                    </td>
+                </x-datatable.row>
+            @empty
+                <x-datatable.empty :colspan="4" :label="__('No files uploaded yet.')" />
+            @endforelse
+        </x-datatable>
+
+        {{ $attachments->links() }}
+    </div>
 </section>

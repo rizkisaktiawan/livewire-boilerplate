@@ -20,7 +20,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Dashboard and welcome views split into small Blade components (`components/dashboard/*`,
+  `components/welcome/*`); dashboard export rows moved into `BuildDashboardReport`.
+- All module tables now share datatable primitives (`components/datatable/*`): selection,
+  row number, trashed row styling, actions menu, empty state and paginated footer.
 - Business logic moved from Livewire components into action classes.
+- Users table now shows account status, email verification and 2FA badges, and the export includes the same columns.
+- Activity logs filters rebuilt as a labelled panel with quick date-range presets (24h / 7 days / 30 days / all time), an active-filter count and a reset action; the empty state now explains when filters hide all results and offers a reset.
+- Delete confirmations now describe the real outcome (move to Trash Bin vs permanent delete), and blocked actions explain why before a dialog opens.
 - User import now reports the failing row number and reason.
 - Policies use the same permission names as the seeder.
 - Strict Eloquent mode enabled outside production.

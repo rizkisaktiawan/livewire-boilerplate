@@ -72,6 +72,47 @@ class ActivityLogs extends Component
     }
 
     /**
+     * Apply one of the quick date-range presets.
+     */
+    public function setDateRange(string $range): void
+    {
+        [$from, $to] = match ($range) {
+            '24h' => [now()->subDay()->toDateString(), now()->toDateString()],
+            '7d' => [now()->subDays(7)->toDateString(), now()->toDateString()],
+            '30d' => [now()->subDays(30)->toDateString(), now()->toDateString()],
+            'all' => ['', ''],
+            default => throw new InvalidArgumentException('Unsupported date range.'),
+        };
+
+        $this->filterDateFrom = $from;
+        $this->filterDateTo = $to;
+        $this->resetPage();
+    }
+
+    protected function activeFilterCount(): int
+    {
+        return collect([$this->filterUser, $this->filterModel, $this->filterDateFrom, $this->filterDateTo])
+            ->filter(fn (string $value): bool => $value !== '')
+            ->count();
+    }
+
+    /**
+     * Name of the preset matching the current dates, or '' for a custom range.
+     */
+    protected function dateRangePreset(): string
+    {
+        $today = now()->toDateString();
+
+        return match (true) {
+            $this->filterDateFrom === now()->subDay()->toDateString() && $this->filterDateTo === $today => '24h',
+            $this->filterDateFrom === now()->subDays(7)->toDateString() && $this->filterDateTo === $today => '7d',
+            $this->filterDateFrom === now()->subDays(30)->toDateString() && $this->filterDateTo === $today => '30d',
+            $this->filterDateFrom === '' && $this->filterDateTo === '' => 'all',
+            default => '',
+        };
+    }
+
+    /**
      * @return Builder<ActivityLog>
      */
     protected function filteredQuery(): Builder
@@ -182,6 +223,8 @@ class ActivityLogs extends Component
                 ->distinct()
                 ->orderBy('subject_type')
                 ->pluck('subject_type'),
+            'activeFilterCount' => $this->activeFilterCount(),
+            'dateRangePreset' => $this->dateRangePreset(),
         ]);
     }
 }

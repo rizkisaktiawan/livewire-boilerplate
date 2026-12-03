@@ -53,6 +53,7 @@
                                 <flux:button
                                     variant="danger"
                                     wire:click="disable"
+                                    wire:confirm="{{ __('Disable two-factor authentication? Your account will be protected by your password only.') }}"
                                 >
                                     {{ __('Disable 2FA') }}
                                 </flux:button>
@@ -326,7 +327,8 @@
                             </div>
 
                             @if (! $session['is_current'])
-                                <flux:button variant="ghost" size="sm" wire:click="logoutSession('{{ $session['id'] }}')">
+                                <flux:button variant="ghost" size="sm" wire:click="logoutSession('{{ $session['id'] }}')"
+                                    wire:confirm="{{ __('Log out this browser session?') }}">
                                     {{ __('Log out') }}
                                 </flux:button>
                             @endif

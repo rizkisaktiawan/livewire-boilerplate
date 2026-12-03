@@ -129,7 +129,7 @@ trait WithBulkActionsAndSoftDeletes
         $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->delete();
         $this->selected = [];
         $this->selectAll = false;
-        session()->flash('success', __('Selected records deleted successfully.'));
+        session()->flash('success', __('Selected records moved to the Trash Bin.'));
     }
 
     public function bulkRestore(): void

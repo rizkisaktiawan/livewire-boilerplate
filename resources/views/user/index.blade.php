@@ -32,13 +32,13 @@
                 {{ __('Restore Selected') }}
             </flux:button>
             <flux:button size="sm" variant="danger" wire:click="bulkForceDelete"
-                wire:confirm="{{ __('Are you sure you want to permanently delete selected items?') }}">
-                {{ __('Force Delete') }}
+                wire:confirm="{{ __('Permanently delete the selected users? This cannot be undone.') }}">
+                {{ __('Delete Permanently') }}
             </flux:button>
         @else
             <flux:button size="sm" variant="danger" wire:click="bulkDelete"
-                wire:confirm="{{ __('Are you sure you want to move selected items to trash?') }}">
-                {{ __('Delete Selected') }}
+                wire:confirm="{{ __('Move the selected users to the Trash Bin? You can restore them later.') }}">
+                {{ __('Move to Trash') }}
             </flux:button>
         @endif
     </x-modules.bulk-actions>
@@ -46,9 +46,12 @@
     @include('user.table')
 
     @include('user.modal')
-    <x-confirm-modal name="confirm-user-delete" :title="__('Delete user?')" :description="__('You are about to delete this user. This action cannot be reversed.')" wireClick="deleteConfirmed"
-        buttonText="Delete user" />
-    <x-confirm-modal name="confirm-user-restore" wireModel="showRestoreModal" :title="__('Restore user?')" :description="__('This user will be restored and made active again.')"
-        wireClick="restoreConfirmed" buttonText="Restore" variant="primary" />
+    <x-confirm-modal name="confirm-user-delete" :title="__('Move user to the Trash Bin?')"
+        :description="__('This user will be moved to the Trash Bin and can be restored later. They will no longer be able to sign in.')"
+        wireClick="deleteConfirmed" :buttonText="__('Move to Trash')" />
+    <x-confirm-modal name="confirm-user-restore" wireModel="showRestoreModal" :title="__('Restore user?')"
+        :description="__('This user will be restored and appear in the users list again.')" wireClick="restoreConfirmed"
+        :buttonText="__('Restore')" variant="primary" />
     <x-confirm-modal name="confirm-user-force-delete" wireModel="showForceDeleteModal" :title="__('Permanently delete user?')"
-        :description="__('This action cannot be undone and will permanently remove this user.')" wireClick="forceDeleteConfirmed" buttonText="Permanently Delete" />
+        :description="__('This action cannot be undone. The user will be permanently removed and cannot sign in again.')"
+        wireClick="forceDeleteConfirmed" :buttonText="__('Delete Permanently')" />

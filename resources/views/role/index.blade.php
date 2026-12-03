@@ -19,13 +19,13 @@
                 {{ __('Restore Selected') }}
             </flux:button>
             <flux:button size="sm" variant="danger" wire:click="bulkForceDelete"
-                wire:confirm="{{ __('Are you sure you want to permanently delete selected items?') }}">
-                {{ __('Force Delete') }}
+                wire:confirm="{{ __('Permanently delete the selected roles? This cannot be undone.') }}">
+                {{ __('Delete Permanently') }}
             </flux:button>
         @else
             <flux:button size="sm" variant="danger" wire:click="bulkDelete"
-                wire:confirm="{{ __('Are you sure you want to move selected items to trash?') }}">
-                {{ __('Delete Selected') }}
+                wire:confirm="{{ __('Move the selected roles to the Trash Bin? You can restore them later.') }}">
+                {{ __('Move to Trash') }}
             </flux:button>
         @endif
     </x-modules.bulk-actions>
@@ -33,10 +33,13 @@
     @include('role.table')
 
     @include('role.modal')
-    <x-confirm-modal name="confirm-role-delete" :title="__('Delete role?')" :description="__('You are about to delete this role. This action cannot be reversed.')" wireClick="deleteConfirmed"
-        buttonText="Delete role" />
-    <x-confirm-modal name="confirm-role-restore" wireModel="showRestoreModal" :title="__('Restore role?')" :description="__('This role will be restored and made active again.')"
-        wireClick="restoreConfirmed" buttonText="Restore" variant="primary" />
+    <x-confirm-modal name="confirm-role-delete" :title="__('Move role to the Trash Bin?')"
+        :description="__('The role will be moved to the Trash Bin and can be restored later. Roles assigned to users cannot be moved to the Trash Bin.')"
+        wireClick="deleteConfirmed" :buttonText="__('Move to Trash')" />
+    <x-confirm-modal name="confirm-role-restore" wireModel="showRestoreModal" :title="__('Restore role?')"
+        :description="__('The role will be restored and appear in the roles list again.')" wireClick="restoreConfirmed"
+        :buttonText="__('Restore')" variant="primary" />
     <x-confirm-modal name="confirm-role-force-delete" wireModel="showForceDeleteModal" :title="__('Permanently delete role?')"
-        :description="__('This action cannot be undone and will permanently remove this role.')" wireClick="forceDeleteConfirmed" buttonText="Permanently Delete" />
+        :description="__('This action cannot be undone. The role will be permanently removed and its permission assignments deleted.')"
+        wireClick="forceDeleteConfirmed" :buttonText="__('Delete Permanently')" />
 </section>

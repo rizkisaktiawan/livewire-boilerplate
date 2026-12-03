@@ -4,7 +4,7 @@
     'title' => __('Are you sure?'),
     'description' => __('This action cannot be undone.'),
     'wireClick' => 'deleteConfirmed',
-    'buttonText' => __('Delete'),
+    'buttonText' => __('Confirm'),
     'variant' => 'danger',
 ])
 

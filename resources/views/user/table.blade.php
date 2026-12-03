@@ -1,102 +1,95 @@
 <x-datatable :paginator="$users">
     <x-slot:head>
         <tr>
-            <th class="px-4 py-3.5 w-12">
-                <input type="checkbox" wire:model.live="selectAll"
-                    class="rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-zinc-500 size-4">
-            </th>
+            <x-datatable.select-all />
             <th class="px-4 py-3.5 w-12">{{ __('No') }}</th>
             <th class="px-6 py-3.5">{{ __('Name & Email') }}</th>
             <th class="px-6 py-3.5">{{ __('Department') }}</th>
             <th class="px-6 py-3.5">{{ __('Role') }}</th>
+            <th class="px-6 py-3.5">{{ __('Status') }}</th>
+            <th class="px-6 py-3.5">{{ __('Email Verified') }}</th>
             <th class="px-6 py-3.5">{{ __('Joined') }}</th>
             <th class="px-6 py-3.5 text-end">{{ __('Actions') }}</th>
         </tr>
     </x-slot:head>
 
     @forelse ($users as $index => $user)
-        <tr
-            class="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/35 transition {{ $user->trashed() ? 'opacity-60 bg-zinc-50/50 dark:bg-zinc-900/50' : '' }}">
-            <td class="px-4 py-4">
-                <input type="checkbox" wire:model.live="selected" value="{{ $user->id }}"
-                    class="rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-zinc-500 size-4">
-            </td>
-            <td class="px-4 py-4 text-zinc-500">
-                {{ $users->firstItem() + $index }}
-            </td>
+        <x-datatable.row :trashed="$user->trashed()">
+            <x-datatable.checkbox :value="$user->id" />
+            <x-datatable.row-number :paginator="$users" :index="$index" />
+
             <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                 <flux:avatar :name="$user->name" :initials="$user->initials()" size="xs" />
                 <div>
-                    <div class="font-medium flex items-center gap-2">
-                        {{ $user->name }}
-                        @if ($user->trashed())
-                            <span
-                                class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400">
-                                {{ __('Trashed') }}
-                            </span>
-                        @elseif (! $user->is_active)
-                            <span
-                                class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400">
-                                {{ __('Inactive') }}
-                            </span>
+                    <div class="font-medium">{{ $user->name }}</div>
+                    <div class="text-zinc-500 font-normal text-[11px] flex items-center gap-1.5">
+                        {{ $user->email }}
+                        @if ($user->two_factor_confirmed_at)
+                            <flux:badge size="sm" variant="subtle">{{ __('2FA') }}</flux:badge>
                         @endif
                     </div>
-                    <div class="text-zinc-500 font-normal text-[11px]">{{ $user->email }}</div>
                 </div>
             </td>
+
             <td class="px-6 py-4">
-                <span
-                    class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">
-                    {{ $user->department->name ?? __('None') }}
-                </span>
+                <x-datatable.chip>{{ $user->department->name ?? __('None') }}</x-datatable.chip>
             </td>
+
             <td class="px-6 py-4">
-                <span
-                    class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">
-                    {{ $user->roles->pluck('name')->join(', ') ?: __('None') }}
-                </span>
+                <x-datatable.chip>{{ $user->roles->pluck('name')->join(', ') ?: __('None') }}</x-datatable.chip>
             </td>
+
+            <td class="px-6 py-4 whitespace-nowrap">
+                @if ($user->trashed())
+                    <flux:badge size="sm" color="rose" variant="subtle">{{ __('Trashed') }}</flux:badge>
+                @elseif ($user->is_active)
+                    <flux:badge size="sm" color="green" variant="subtle">{{ __('Active') }}</flux:badge>
+                @else
+                    <flux:badge size="sm" color="amber" variant="subtle">{{ __('Inactive') }}</flux:badge>
+                @endif
+            </td>
+
+            <td class="px-6 py-4 whitespace-nowrap">
+                @if ($user->email_verified_at)
+                    <flux:badge size="sm" color="green" variant="subtle">{{ __('Verified') }}</flux:badge>
+                @else
+                    <flux:badge size="sm" variant="subtle">{{ __('Unverified') }}</flux:badge>
+                @endif
+            </td>
+
             <td class="px-6 py-4 text-zinc-500 whitespace-nowrap">
                 {{ $user->created_at?->format('Y-m-d') }}
             </td>
-            <td class="px-6 py-4 text-end whitespace-nowrap">
-                <flux:dropdown align="end">
-                    <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" />
-                    <flux:menu>
-                        @if ($user->trashed())
-                            <flux:menu.item icon="arrow-uturn-left" :disabled="!auth()->user()->can('delete-users')"
-                                wire:click="confirmRestore('{{ $user->id }}')">
-                                {{ __('Restore') }}
-                            </flux:menu.item>
-                            @if ($user->id !== auth()->id())
-                                <flux:menu.item icon="trash" variant="danger"
-                                    :disabled="!auth()->user()->can('delete-users')"
-                                    wire:click="confirmForceDelete('{{ $user->id }}')">
-                                    {{ __('Force Delete') }}
-                                </flux:menu.item>
-                            @endif
-                        @else
-                            <flux:menu.item icon="pencil-square" :disabled="!auth()->user()->can('edit-users')"
-                                wire:click="openModal('{{ $user->id }}')">
-                                {{ __('Edit') }}
-                            </flux:menu.item>
-                            @if ($user->id !== auth()->id())
-                                <flux:menu.item icon="trash" variant="danger"
-                                    :disabled="!auth()->user()->can('delete-users')"
-                                    wire:click="confirmDelete('{{ $user->id }}')">
-                                    {{ __('Delete') }}
-                                </flux:menu.item>
-                            @endif
-                        @endif
-                    </flux:menu>
-                </flux:dropdown>
-            </td>
-        </tr>
+
+            <x-datatable.actions>
+                @if ($user->trashed())
+                    <flux:menu.item icon="arrow-uturn-left" :disabled="!auth()->user()->can('delete-users')"
+                        wire:click="confirmRestore('{{ $user->id }}')">
+                        {{ __('Restore') }}
+                    </flux:menu.item>
+                    @if ($user->id !== auth()->id())
+                        <flux:menu.item icon="trash" variant="danger"
+                            :disabled="!auth()->user()->can('delete-users')"
+                            wire:click="confirmForceDelete('{{ $user->id }}')">
+                            {{ __('Delete Permanently') }}
+                        </flux:menu.item>
+                    @endif
+                @else
+                    <flux:menu.item icon="pencil-square" :disabled="!auth()->user()->can('edit-users')"
+                        wire:click="openModal('{{ $user->id }}')">
+                        {{ __('Edit') }}
+                    </flux:menu.item>
+                    @if ($user->id !== auth()->id())
+                        <flux:menu.item icon="trash" variant="danger"
+                            :disabled="!auth()->user()->can('delete-users')"
+                            wire:click="confirmDelete('{{ $user->id }}')">
+                            {{ __('Move to Trash') }}
+                        </flux:menu.item>
+                    @endif
+                @endif
+            </x-datatable.actions>
+        </x-datatable.row>
     @empty
-        <tr>
-            <td colspan="7" class="px-6 py-12 text-center text-zinc-500">
-                <x-modules.no-results :search="$search" :label="__('No users found.')" />
-            </td>
-        </tr>
+        <x-datatable.empty :colspan="9" :search="$search" :label="__('No users found.')" />
     @endforelse
 </x-datatable>
