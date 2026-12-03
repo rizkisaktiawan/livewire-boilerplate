@@ -125,6 +125,17 @@ test('users can be exported to csv', function () {
         ->assertFileDownloaded();
 });
 
+test('users can be exported to excel and pdf', function (string $format, string $extension) {
+    actingAsAdmin();
+
+    Livewire::test(UserIndex::class)
+        ->call('exportUsers', $format)
+        ->assertFileDownloaded('users-'.date('Y-m-d').'.'.$extension);
+})->with([
+    'excel' => ['xlsx', 'xlsx'],
+    'pdf' => ['pdf', 'pdf'],
+]);
+
 test('editing a user is forbidden without the edit permission', function () {
     actingWithUserPermissions('view-users');
 

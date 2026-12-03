@@ -2,14 +2,17 @@
 
 namespace App\Livewire;
 
+use App\Actions\Exports\ExportData;
 use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use InvalidArgumentException;
 use Livewire\Component;
 use Livewire\WithPagination;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ActivityLogs extends Component
@@ -108,35 +111,63 @@ class ActivityLogs extends Component
         $this->showLogModal = true;
     }
 
-    public function exportLogs(): StreamedResponse
+    public function exportLogs(ExportData $exportData, string $format = 'csv'): StreamedResponse|BinaryFileResponse
     {
         abort_unless(Gate::allows('view-activity-logs'), 403);
 
-        return response()->streamDownload(function () {
-            $handle = fopen('php://output', 'w');
+        $headings = ['ID', 'User', 'Action', 'Description', 'IP Address', 'Created At'];
 
-            if ($handle === false) {
-                throw new RuntimeException('Unable to open the CSV output stream.');
-            }
+        if ($format === 'csv') {
+            return response()->streamDownload(function () use ($headings) {
+                $handle = fopen('php://output', 'w');
 
-            fputcsv($handle, ['ID', 'User', 'Action', 'Description', 'IP Address', 'Created At']);
+                if ($handle === false) {
+                    throw new RuntimeException('Unable to open the CSV output stream.');
+                }
 
-            $this->filteredQuery()
-                ->chunk(100, function ($logs) use ($handle) {
-                    foreach ($logs as $log) {
-                        fputcsv($handle, [
-                            $log->id,
-                            $log->user->name ?? 'System',
-                            $log->action,
-                            $log->description,
-                            $log->ip_address,
-                            $log->created_at,
-                        ]);
-                    }
-                });
+                fputcsv($handle, $headings);
 
-            fclose($handle);
-        }, 'activity-logs-'.date('Y-m-d').'.csv');
+                $this->filteredQuery()
+                    ->chunk(100, function ($logs) use ($handle) {
+                        foreach ($logs as $log) {
+                            fputcsv($handle, $this->exportRow($log));
+                        }
+                    });
+
+                fclose($handle);
+            }, 'activity-logs-'.date('Y-m-d').'.csv');
+        }
+
+        $rows = [];
+        $this->filteredQuery()
+            ->chunk(100, function ($logs) use (&$rows) {
+                foreach ($logs as $log) {
+                    $rows[] = $this->exportRow($log);
+                }
+            });
+
+        $filename = 'activity-logs-'.date('Y-m-d');
+
+        return match ($format) {
+            'xlsx' => $exportData->spreadsheet($filename.'.xlsx', __('Activity Logs'), $headings, $rows),
+            'pdf' => $exportData->pdf($filename.'.pdf', __('Activity Logs'), $headings, $rows),
+            default => throw new InvalidArgumentException('Unsupported export format.'),
+        };
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private function exportRow(ActivityLog $log): array
+    {
+        return [
+            $log->id,
+            $log->user->name ?? 'System',
+            $log->action,
+            $log->description,
+            $log->ip_address,
+            $log->created_at,
+        ];
     }
 
     public function render(): View

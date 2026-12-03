@@ -16,9 +16,16 @@
                     <option value="all">{{ __('All Time') }}</option>
                 </flux:select>
             </div>
-            <flux:button wire:click="exportReport" variant="outline" icon="arrow-down-tray" size="sm">
-                {{ __('Export Report') }}
-            </flux:button>
+            <flux:dropdown>
+                <flux:button variant="outline" icon="arrow-down-tray" size="sm">
+                    {{ __('Export Report') }}
+                </flux:button>
+                <flux:menu>
+                    <flux:menu.item wire:click="exportReport('csv')">{{ __('CSV') }}</flux:menu.item>
+                    <flux:menu.item wire:click="exportReport('xlsx')">{{ __('Excel') }}</flux:menu.item>
+                    <flux:menu.item wire:click="exportReport('pdf')">{{ __('PDF') }}</flux:menu.item>
+                </flux:menu>
+            </flux:dropdown>
             <flux:button href="{{ route('users.index') }}" variant="primary" icon="users" size="sm">
                 {{ __('Manage Users') }}
             </flux:button>

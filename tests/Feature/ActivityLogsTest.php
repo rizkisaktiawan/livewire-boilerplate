@@ -108,3 +108,16 @@ test('activity logs can be filtered by user, model and date', function () {
         ->assertSee('ADMIN_ACTION')
         ->assertDontSee('OTHER_ACTION');
 });
+
+test('activity logs can be exported to csv, excel, and pdf', function (string $format, string $extension) {
+    actingAsAdmin();
+    ActivityLog::factory()->create();
+
+    Livewire::test(ActivityLogs::class)
+        ->call('exportLogs', $format)
+        ->assertFileDownloaded('activity-logs-'.date('Y-m-d').'.'.$extension);
+})->with([
+    'csv' => ['csv', 'csv'],
+    'excel' => ['xlsx', 'xlsx'],
+    'pdf' => ['pdf', 'pdf'],
+]);

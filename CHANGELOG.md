@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- CSV/Excel/PDF exports for users, activity logs and dashboard reports (`app/Actions/Exports/ExportData.php`).
 - Database-backed application settings (name, logo, timezone, locale, company data) with an admin page.
 - File manager module with validated uploads, downloads and deletion.
 - Queue monitor for failed jobs with retry, forget and flush actions.

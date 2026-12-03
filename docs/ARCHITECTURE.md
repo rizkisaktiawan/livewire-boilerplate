@@ -1,40 +1,62 @@
 # System Architecture — Laravel Livewire Boilerplate
 
 ## 1. Overview
-The application follows a monolithic MVC architecture augmented with **Livewire 4** and **Flux UI**, providing reactive full-stack web components without requiring a separate SPA frontend framework like Vue or React.
+
+The application is a Laravel monolith with **Livewire 4** components and **Flux UI** on
+top. Pages are rendered server-side and updated over Livewire requests; there is no
+separate SPA frontend.
 
 ```
-[ Client Browser ] <---> [ Vite Plus Assets ]
-         |
-         v
-[ Laravel HTTP / Router ]
-         |
-         v
-[ Middleware Stack (Auth, Verified, Passkeys) ]
-         |
-         v
-[ Controllers / Livewire Components ]
-         |
-         v
-[ Eloquent ORM / Database (MySQL / SQLite) ]
+[ Browser ]
+     |
+     v
+[ nginx / PHP-FPM ]
+     |
+     v
+[ Laravel router + middleware ]
+  web, auth, verified, can:<permission>
+     |
+     v
+[ Livewire components ]  -->  [ Action classes ]  -->  [ Eloquent models ]
+     |                                                      |
+     v                                                      v
+[ Blade + Flux views ]                              [ MySQL / SQLite ]
 ```
-
----
 
 ## 2. Directory Structure & Responsibilities
 
-- `app/Actions/Fortify/`: Encapsulates user onboarding logic (registration, password reset, profile updates).
-- `app/Livewire/`: Livewire stateful components handling reactive UI interactions (Settings, Profile, 2FA, Security).
-- `app/Models/`: Eloquent models representing database entities (e.g., `User`).
-- `app/Providers/`: Service providers including AppServiceProvider and FortifyServiceProvider.
-- `routes/`: Routing definitions (`web.php` for primary views, `settings.php` for account management).
-- `resources/views/`: Blade templates, Flux components, layouts, and Livewire component views.
-
----
+| Path                        | Responsibility                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `app/Actions/`              | Business logic in invokable classes (`Users`, `Departments`, `Reports`, `Exports`). |
+| `app/Livewire/`             | Class-based Livewire components: `User/Index`, `Role/Index`, `Department/Index`, `ActivityLogs`, `Dashboard`, `QueueMonitor`, `GlobalSearch`, `NotificationsMenu`, `Settings/*`. |
+| `app/Modules/`              | Self-contained feature modules with `Livewire`, `Models` and `Views` (example: `Files`). |
+| `app/Models/`               | Eloquent models: `User`, `Role`, `Permission`, `Department`, `ActivityLog`, `Setting`. |
+| `app/Policies/`             | Authorization policies for User, Role and Department.                          |
+| `app/Http/Middleware/`      | `SecurityHeaders`, `ApplySettings`, active-user enforcement.                   |
+| `app/Http/Controllers/`     | `HealthCheckController` for `/health`.                                         |
+| `app/Providers/`            | `AppServiceProvider` (strict mode, rate limiter, notification channels), `FortifyServiceProvider`, `ModuleServiceProvider`. |
+| `routes/web.php`            | Main application routes (`dashboard`, `users`, `roles`, `departments`, `activity-logs`, `files`, `queue`). |
+| `routes/settings.php`       | Account and application settings routes.                                       |
+| `resources/views/`          | Blade layouts, Flux components, Livewire views, error pages, export templates.  |
+| `config/modules.php`        | Feature toggles for modules.                                                   |
+| `config/dashboard.php`      | Dashboard widget list.                                                         |
 
 ## 3. Request Lifecycle & Security Model
 
-1. **Routing**: Incoming HTTP requests hit `routes/web.php` or `routes/settings.php`.
-2. **Middleware**: Requests pass through standard Laravel middleware (`web`, `auth`, `verified`, and optional `password.confirm`).
-3. **Authentication**: Managed securely via **Laravel Fortify** utilizing session-based authentication with HttpOnly/Secure cookies.
-4. **Passkeys & 2FA**: Integrated support for hardware-backed passkeys (`@laravel/passkeys`) and Time-based One-Time Passwords (TOTP).
+1. **Routing** — requests enter through `routes/web.php` or `routes/settings.php`.
+2. **Middleware** — `web`, `auth`, `verified`, and `can:<permission>` guards; `ApplySettings`
+   loads database-backed settings and overrides config; security headers are added globally.
+3. **Authentication** — Laravel Fortify with session cookies (HttpOnly/Secure), passkeys and TOTP 2FA.
+4. **Authorization** — Spatie permissions; Livewire actions call `Gate::allows()` or
+   `$this->authorize()` before changing state.
+5. **Business logic** — actions inside `DB::transaction()` where several tables change.
+6. **Audit** — model events via `spatie/laravel-activitylog`, plus explicit
+   `ActivityLog::create()` calls for imports and other non-model events.
+
+## 4. Health & Operations
+
+- `GET /up` — liveness; no dependency checks.
+- `GET /health` — readiness; database, Redis (when configured), queue, storage, app version
+  and last backup date.
+- Scheduled backups and pruning run from `routes/console.php` via `spatie/laravel-backup`.
+- Failed jobs are visible in the Queue Monitor and can be retried from the UI.

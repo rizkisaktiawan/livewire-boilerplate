@@ -4,9 +4,16 @@
             :disabled="!auth()->user()->can('create-users')">
             {{ __('Invite User') }}
         </flux:button>
-        <flux:button variant="outline" icon="arrow-down-tray" wire:click="exportUsers" size="sm">
-            {{ __('Export CSV') }}
-        </flux:button>
+        <flux:dropdown>
+            <flux:button variant="outline" icon="arrow-down-tray" size="sm">
+                {{ __('Export') }}
+            </flux:button>
+            <flux:menu>
+                <flux:menu.item wire:click="exportUsers('csv')">{{ __('CSV') }}</flux:menu.item>
+                <flux:menu.item wire:click="exportUsers('xlsx')">{{ __('Excel') }}</flux:menu.item>
+                <flux:menu.item wire:click="exportUsers('pdf')">{{ __('PDF') }}</flux:menu.item>
+            </flux:menu>
+        </flux:dropdown>
         <flux:button variant="outline" icon="arrow-up-tray" wire:click="openImportModal" size="sm">
             {{ __('Import CSV') }}
         </flux:button>

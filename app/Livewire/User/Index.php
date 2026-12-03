@@ -2,6 +2,7 @@
 
 namespace App\Livewire\User;
 
+use App\Actions\Exports\ExportData;
 use App\Actions\Users\ImportUsers;
 use App\Actions\Users\SaveUser;
 use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
@@ -12,11 +13,13 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use InvalidArgumentException;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Index extends Component
@@ -218,42 +221,68 @@ class Index extends Component
         $this->showImportModal = true;
     }
 
-    public function exportUsers(): StreamedResponse
+    public function exportUsers(ExportData $exportData, string $format = 'csv'): StreamedResponse|BinaryFileResponse
     {
         abort_unless(Gate::allows('view-users'), 403);
 
-        return response()->streamDownload(function () {
-            $handle = fopen('php://output', 'w');
+        $headings = ['ID', 'Name', 'Email', 'Department', 'Roles', 'Created At'];
+        $escaped = $this->getEscapedSearch();
+        $query = User::with(['department', 'roles'])
+            ->when($this->search, fn ($q) => $q->where(function ($sub) use ($escaped) {
+                $sub->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%");
+            }));
+        $query = $this->applySoftDeleteFilter($query);
 
-            if ($handle === false) {
-                throw new RuntimeException('Unable to open the CSV output stream.');
-            }
+        if ($format === 'csv') {
+            return response()->streamDownload(function () use ($query, $headings) {
+                $handle = fopen('php://output', 'w');
 
-            fputcsv($handle, ['ID', 'Name', 'Email', 'Department', 'Roles', 'Created At']);
-
-            $escaped = $this->getEscapedSearch();
-            $query = User::with(['department', 'roles'])
-                ->when($this->search, fn ($q) => $q->where(function ($sub) use ($escaped) {
-                    $sub->where('name', 'like', "%{$escaped}%")
-                        ->orWhere('email', 'like', "%{$escaped}%");
-                }));
-            $query = $this->applySoftDeleteFilter($query);
-
-            $query->chunk(100, function ($users) use ($handle) {
-                foreach ($users as $user) {
-                    fputcsv($handle, [
-                        $user->id,
-                        $user->name,
-                        $user->email,
-                        $user->department->name ?? '',
-                        $user->roles->pluck('name')->implode(', '),
-                        $user->created_at,
-                    ]);
+                if ($handle === false) {
+                    throw new RuntimeException('Unable to open the CSV output stream.');
                 }
-            });
 
-            fclose($handle);
-        }, 'users-'.date('Y-m-d').'.csv');
+                fputcsv($handle, $headings);
+
+                $query->chunk(100, function ($users) use ($handle) {
+                    foreach ($users as $user) {
+                        fputcsv($handle, $this->exportRow($user));
+                    }
+                });
+
+                fclose($handle);
+            }, 'users-'.date('Y-m-d').'.csv');
+        }
+
+        $rows = [];
+        $query->chunk(100, function ($users) use (&$rows) {
+            foreach ($users as $user) {
+                $rows[] = $this->exportRow($user);
+            }
+        });
+
+        $filename = 'users-'.date('Y-m-d');
+
+        return match ($format) {
+            'xlsx' => $exportData->spreadsheet($filename.'.xlsx', __('Users'), $headings, $rows),
+            'pdf' => $exportData->pdf($filename.'.pdf', __('Users'), $headings, $rows),
+            default => throw new InvalidArgumentException('Unsupported export format.'),
+        };
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private function exportRow(User $user): array
+    {
+        return [
+            $user->id,
+            $user->name,
+            $user->email,
+            $user->department->name ?? '',
+            $user->roles->pluck('name')->implode(', '),
+            $user->created_at,
+        ];
     }
 
     public function importUsers(ImportUsers $importUsers): void

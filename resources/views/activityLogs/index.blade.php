@@ -1,8 +1,15 @@
 <section class="w-full space-y-6">
     <x-modules.header :title="__('Activity Logs')" :description="__('Monitor system activity, user actions, and audit trails.')">
-        <flux:button variant="outline" icon="arrow-down-tray" wire:click="exportLogs" size="sm">
-            {{ __('Export CSV') }}
-        </flux:button>
+        <flux:dropdown>
+            <flux:button variant="outline" icon="arrow-down-tray" size="sm">
+                {{ __('Export') }}
+            </flux:button>
+            <flux:menu>
+                <flux:menu.item wire:click="exportLogs('csv')">{{ __('CSV') }}</flux:menu.item>
+                <flux:menu.item wire:click="exportLogs('xlsx')">{{ __('Excel') }}</flux:menu.item>
+                <flux:menu.item wire:click="exportLogs('pdf')">{{ __('PDF') }}</flux:menu.item>
+            </flux:menu>
+        </flux:dropdown>
     </x-modules.header>
 
     <x-modules.flash />

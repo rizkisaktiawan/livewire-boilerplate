@@ -1,13 +1,13 @@
 # Project Roadmap & TODO — Laravel Livewire Boilerplate
 
-> **Cara pakai dokumen ini**
+> **How to use this document**
 >
-> - **Manusia:** kerjakan item dari §4 sesuai urutan prioritas; centang `[x]` saat selesai dan catat di §6.
-> - **AI agent:** baca §3 dulu untuk konteks, lalu ambil **satu** item `[ ]` dari §4. Item memuat ID temuan (`H-01`), bukti, dan kriteria selesai — jangan menambah scope di luar itu.
-> - **Laporan audit lengkap:** [AUDIT.md](AUDIT.md) (snapshot beku + bukti per kriteria). Dokumen ini hanya berisi **progres**, bukan bukti.
-> - Aturan proyek: `AGENTS.md` (root & `docs/`). Setelah mengubah kode: `vendor/bin/pint --dirty --format agent` + test terkait.
+> - **Humans:** work through §4 in priority order; tick `[x]` when done and record it in §6.
+> - **AI agents:** read §3 for context, then pick **one** `[ ]` item from §4. Each item lists an audit ID (`H-01`), evidence, and a completion criterion — do not expand scope beyond it.
+> - **Full audit report:** [AUDIT.md](AUDIT.md) (frozen snapshot with evidence per criterion). This file tracks **progress**, not evidence.
+> - Project rules: `AGENTS.md` (root and `docs/`). After changing code run `vendor/bin/pint --dirty --format agent` and the related tests.
 
-**Legenda status:** `[ ]` belum · `[~]` sedang dikerjakan · `[x]` selesai · `[-]` dibatalkan/tidak perlu.
+**Status legend:** `[ ]` not started · `[~]` in progress · `[x]` done · `[-]` cancelled/not needed.
 
 ---
 
@@ -18,7 +18,7 @@
 - [x] Account settings (Profile, Appearance, Security, Passkeys).
 - [x] User Management & RBAC (Spatie Permission).
 - [x] Department Management & hierarchy.
-- [x] Activity Logs audit trail + search + CSV export.
+- [x] Activity Logs audit trail + search, filters and CSV/Excel/PDF export.
 - [x] Bun package management & asset bundling.
 - [x] GitHub Actions CI (Bun & Pest).
 - [x] Documentation hub `docs/` (SSOT).
@@ -26,110 +26,115 @@
 - [x] Health endpoints (`/up` liveness, `/health` readiness).
 - [x] Scheduled backup & pruning (`spatie/laravel-backup`).
 - [x] Global rate limiting (300 req/min per user/IP).
-- [x] Static analysis (PHPStan level 7) in CI.
+- [x] Static analysis (PHPStan level 8) in CI.
 - [x] Production Docker images + `docker-compose.yml`.
+- [x] Database-backed application settings (name, logo, timezone, locale, company data).
+- [x] Notification abstraction (database, mail, Telegram).
+- [x] File manager module (`app/Modules/Files`).
+- [x] Queue monitor for failed jobs.
+- [x] CSV/Excel/PDF exports for users, activity logs and dashboard reports.
 
 ---
 
-## 2. Backlog (bukan audit)
+## 2. Backlog (not from the audit)
 
 - [x] Advanced reporting & analytics dashboard.
-- [-] Multi-tenant organization workspace (tidak dibutuhkan saat ini).
+- [-] Multi-tenant organization workspace (not needed at the moment).
 
 ---
 
-## 3. Ringkasan Audit (2026-12-03)
+## 3. Audit Summary (2026-12-03)
 
-Detail & bukti: **[AUDIT.md](AUDIT.md)**. Angka di bawah adalah **status pasca-perbaikan**; snapshot awal ada di AUDIT.md.
+Details & evidence: **[AUDIT.md](AUDIT.md)**. The numbers below are the **post-fix status**; the initial snapshot lives in AUDIT.md.
 
-| Kategori                  | PASS | PARTIAL | FAIL |  Skor |
+| Category                  | PASS | PARTIAL | FAIL | Score |
 | ------------------------- | ---: | ------: | ---: | ----: |
-| 1. Enterprise Ready       |    3 |       3 |    0 |   50% |
+| 1. Enterprise Ready       |    4 |       2 |    0 |   67% |
 | 2. Robust                 |    5 |       3 |    0 |   63% |
 | 3. Scalable as a Template |    7 |       1 |    0 |   88% |
 | 4. Production Ready       |    3 |       5 |    0 |   38% |
-| **Total**                 |   18 |      12 |    0 |   60% |
+| **Total**                 |   19 |      11 |    0 |   63% |
 
-**Status perintah (terakhir dijalankan):**
+**Command status (last run):**
 
-| Perintah                        | Status                                |
-| ------------------------------- | ------------------------------------- |
-| `composer audit`                | ✅ bersih                             |
-| `bun audit`                     | ✅ bersih                             |
-| Pint                            | ✅ passed                             |
-| PHPStan (level 8)               | ✅ 0 error                            |
-| Pest                            | ✅ 156 passed / 458 assertions        |
-| `bun install --frozen-lockfile` | ✅ no changes                         |
-| `bun run build`                 | ✅ passed                             |
-| `composer ci:check`             | ✅ hijau (Pint + Pest + PHPStan L8)   |
+| Command                         | Status                              |
+| ------------------------------- | ----------------------------------- |
+| `composer audit`                | ✅ clean                            |
+| `bun audit`                     | ✅ clean                            |
+| Pint                            | ✅ passed                           |
+| PHPStan (level 8)               | ✅ 0 errors                         |
+| Pest                            | ✅ 163 passed / 465 assertions      |
+| `bun install --frozen-lockfile` | ✅ no changes                       |
+| `bun run build`                 | ✅ passed                           |
+| `composer ci:check`             | ✅ green (Pint + Pest + PHPStan L8) |
 
-**Definition of Done:** 5/5 lolos — modul contoh, CI hijau, runbook, `composer setup` di clone bersih (5,6 detik), dan image Docker `app`/`web` build + `php artisan` jalan via Podman.
-
----
-
-## 4. Rencana Perbaikan (kerja di sini)
-
-Urutan prioritas mengikuti `BOILERPLATE_AUDIT.md` §Bagian 3. Setiap item punya **kriteria selesai** agar bisa diverifikasi.
-
-### P1 — Keamanan & CI (kerjakan pertama)
-
-| #   | Item                                                        | ID Audit    | Usaha | Dependensi | Selesai bila                                                                                                                  |
-| --- | ----------------------------------------------------------- | ----------- | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| [x] | Matikan registrasi publik                                   | H-01        | S     | —          | `Features::registration()` dihapus; route `/register` tidak ada; test registrasi dihapus/disesuaikan.                         |
-| [x] | Perbaiki "Log out other sessions"                           | H-02        | S     | —          | `logoutOtherSessions()` memakai `Auth::logoutOtherDevices()` + validasi `current_password`; ada test sukses & password salah. |
-| [x] | Upgrade `vite-plus`/`oxlint` (2 high)                       | H-03        | S     | —          | `bun audit` bersih; `bun run build` lolos; `bun.lock` di-commit.                                                              |
-| [x] | CI hijau: PHPStan level 8 + 20 error                        | M-01        | M     | H-03       | `phpstan analyse` 0 error di level 8; Pint lolos; `composer ci:check` hijau.                                                  |
-| [x] | Tambah `composer audit`, `bun audit`, `bun run build` ke CI | P-4.6/P-4.8 | S     | H-03       | Workflow menjalankan keempat langkah; gagal bila audit/build gagal.                                                           |
-| [x] | Tutup celah otorisasi Livewire                              | M-02, M-03  | M     | —          | `exportReport()` punya permission; import CSV update butuh `edit-users`; pembuatan department divalidasi; ada test negatif.   |
-| [x] | Status aktif/nonaktif user + enforcement login              | M-05        | M     | —          | Migrasi `is_active`; user nonaktif tidak bisa login; toggle di UI; test.                                                      |
-
-### P2 — Fondasi kualitas & fitur inti
-
-| #   | Item                                         | ID Audit            | Usaha | Dependensi | Selesai bila                                                                                    |
-| --- | -------------------------------------------- | ------------------- | ----- | ---------- | ----------------------------------------------------------------------------------------------- |
-| [x] | Aktifkan strict mode non-production          | M-04                | S     | —          | `Model::shouldBeStrict()` di `AppServiceProvider` untuk non-production; test suite tetap hijau. |
-| [x] | Bungkus operasi multi-tabel dengan transaksi | L-01                | S     | —          | Save/import user memakai `DB::transaction`; test rollback.                                      |
-| [x] | Samakan permission policy vs seeder          | L-02                | S     | —          | `UserPolicy` memakai `edit-users`; policy dipakai di action; test.                              |
-| [x] | Pindahkan logika bisnis ke Action/Service    | R-2.4               | L     | P1 selesai | Komponen Livewire tipis; action punya test sendiri.                                             |
-| [x] | Settings App berbasis DB                     | §5 Settings App     | M     | —          | Nama app, logo, timezone, locale, data perusahaan dari DB; ada halaman admin.                   |
-| [x] | Filter audit log per user/model/tanggal      | §5 Audit Log        | S     | —          | Filter berfungsi + test.                                                                        |
-| [x] | Breadcrumb + slot widget dashboard           | §5 Layout/Dashboard | M     | —          | Breadcrumb di semua halaman; dashboard memakai slot widget.                                     |
-
-### P3 — Modul pendukung
-
-| #   | Item                                              | ID Audit         | Usaha | Dependensi | Selesai bila                                      |
-| --- | ------------------------------------------------- | ---------------- | ----- | ---------- | ------------------------------------------------- |
-| [x] | Abstraksi notifikasi mail/Telegram/database       | §5 Notifikasi    | M     | —          | Satu channel abstraction; bell tetap jalan; test. |
-| [~] | Export/import Excel/PDF + laporan error per baris | §5 Import/Export | M     | —          | CSV import melaporkan baris gagal; Excel/PDF butuh persetujuan dependency. |
-| [x] | File Manager (validasi mime/size, disk config)    | §5 File Manager  | M     | —          | Upload tervalidasi; disk S3/MinIO via config.     |
-| [x] | Perluas System Health                             | §5 System Health | S     | —          | Cek queue, disk, versi app, last backup.          |
-| [x] | Job/Queue monitor                                 | §5 Job/Queue     | M     | —          | Daftar failed jobs + retry dari UI.               |
-
-### P4 — Template & operasional
-
-| #   | Item                                                             | ID Audit     | Usaha | Dependensi        | Selesai bila                                                    |
-| --- | ---------------------------------------------------------------- | ------------ | ----- | ----------------- | --------------------------------------------------------------- |
-| [x] | Struktur `app/Modules/*` + `config/modules.php` + `make:module`  | S-3.4, S-3.8 | L     | P2 selesai        | Satu modul contoh pindah; generator jalan; test.                |
-| [x] | Stubs custom                                                     | S-3.5        | M     | P4 struktur modul | `stub:publish` menghasilkan stub proyek.                        |
-| [x] | Feature toggle via config                                        | S-3.8        | M     | P4 struktur modul | Sidebar/route/seeder hanya memuat modul aktif.                  |
-| [x] | Script rename/brand + LICENSE                                    | S-3.2, L-03  | S     | —                 | Satu perintah mengganti nama/namespace; `LICENSE` ada.          |
-| [x] | Runbook deploy/rollback/backup-restore                           | DoD #5       | M     | —                 | `docs/INFRASTRUCTURE.md` memuat ketiga prosedur.                |
-| [x] | Verifikasi Docker build & clone bersih                           | DoD #1, #4   | M     | P1 selesai        | Image build & jalan; `composer setup` <5 menit di clone bersih. |
-| [x] | CHANGELOG + semantic versioning + CONTRIBUTING/issue/PR template | S-3.6/S-3.7  | S     | —                 | File ada; versi tercatat.                                       |
-
-### P5 — Opsional (hanya jika ada kebutuhan nyata)
-
-| #   | Item                                                   | ID Audit | Usaha | Dependensi      |
-| --- | ------------------------------------------------------ | -------- | ----- | --------------- |
-| [ ] | SSO (LDAP/OIDC/Azure AD) via config                    | §5 SSO   | L     | Kebutuhan nyata |
-| [ ] | Approval/Workflow                                      | §5       | L     | Kebutuhan nyata |
-| [ ] | Document Numbering (`001/INV/XII/2026`, reset periode) | §5       | L     | Kebutuhan nyata |
+**Definition of Done:** 5/5 met — sample module, green CI, runbook, `composer setup` on a clean clone (5.6 s), and Docker `app`/`web` images built and `php artisan` running via Podman.
 
 ---
 
-## 5. Perintah Verifikasi
+## 4. Improvement Plan (work here)
 
-Jalankan sebelum menandai item selesai:
+Priority order follows `BOILERPLATE_AUDIT.md` §Section 3. Every item has a **completion criterion** so it can be verified.
+
+### P1 — Security & CI (do first)
+
+| #   | Item                                                    | Audit ID    | Effort | Depends on | Done when                                                                                                                       |
+| --- | ------------------------------------------------------- | ----------- | ------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [x] | Disable public registration                             | H-01        | S      | —          | `Features::registration()` removed; `/register` route gone; registration tests removed/adjusted.                                |
+| [x] | Fix "Log out other sessions"                            | H-02        | S      | —          | `logoutOtherSessions()` uses `Auth::logoutOtherDevices()` + `current_password` validation; tests for success and wrong password. |
+| [x] | Upgrade `vite-plus`/`oxlint` (2 high)                   | H-03        | S      | —          | `bun audit` clean; `bun run build` passes; `bun.lock` committed.                                                                |
+| [x] | Green CI: PHPStan level 8 + 20 errors                   | M-01        | M      | H-03       | `phpstan analyse` 0 errors at level 8; Pint passes; `composer ci:check` green.                                                  |
+| [x] | Add `composer audit`, `bun audit`, `bun run build` to CI | P-4.6/P-4.8 | S      | H-03       | Workflow runs all four steps; fails when an audit or build fails.                                                               |
+| [x] | Close Livewire authorization gaps                      | M-02, M-03  | M      | —          | `exportReport()` has a permission; CSV import updates require `edit-users`; department creation validated; negative tests.       |
+| [x] | User active/inactive status + login enforcement         | M-05        | M      | —          | `is_active` migration; inactive users cannot log in; UI toggle; tests.                                                          |
+
+### P2 — Quality foundation & core features
+
+| #   | Item                                           | Audit ID            | Effort | Depends on | Done when                                                                                  |
+| --- | ---------------------------------------------- | ------------------- | ------ | ---------- | ------------------------------------------------------------------------------------------ |
+| [x] | Enable strict mode outside production          | M-04                | S      | —          | `Model::shouldBeStrict()` in `AppServiceProvider` for non-production; test suite stays green. |
+| [x] | Wrap multi-table operations in transactions    | L-01                | S      | —          | User save/import use `DB::transaction`; rollback test.                                      |
+| [x] | Align policy permissions with the seeder       | L-02                | S      | —          | `UserPolicy` uses `edit-users`; policy used in actions; test.                               |
+| [x] | Move business logic into Actions/Services      | R-2.4               | L      | P1 done    | Livewire components stay thin; actions have their own tests.                                |
+| [x] | DB-backed application settings                 | §5 Settings App     | M      | —          | App name, logo, timezone, locale, company data from the DB; admin page.                     |
+| [x] | Audit log filters by user/model/date           | §5 Audit Log        | S      | —          | Filters work + tests.                                                                       |
+| [x] | Breadcrumbs + dashboard widget slot            | §5 Layout/Dashboard | M      | —          | Breadcrumbs on every page; dashboard uses the widget slot.                                  |
+
+### P3 — Supporting modules
+
+| #   | Item                                              | Audit ID         | Effort | Depends on | Done when                                                                                   |
+| --- | ------------------------------------------------- | ---------------- | ------ | ---------- | ------------------------------------------------------------------------------------------- |
+| [x] | Notification abstraction (mail/Telegram/database) | §5 Notifications | M      | —          | One channel abstraction; bell keeps working; tests.                                         |
+| [x] | Excel/PDF export + per-row import error report    | §5 Import/Export | M      | —          | CSV/Excel/PDF export for users, audit logs and dashboard; CSV import reports failing rows.   |
+| [x] | File Manager (mime/size validation, disk config)  | §5 File Manager  | M      | —          | Validated uploads; S3/MinIO disk via config.                                                |
+| [x] | Expand System Health                              | §5 System Health | S      | —          | Queue, disk, app version and last backup checks.                                            |
+| [x] | Job/Queue monitor                                 | §5 Job/Queue     | M      | —          | Failed jobs list + retry from the UI.                                                       |
+
+### P4 — Template & operations
+
+| #   | Item                                                              | Audit ID     | Effort | Depends on       | Done when                                                       |
+| --- | ----------------------------------------------------------------- | ------------ | ------ | ---------------- | --------------------------------------------------------------- |
+| [x] | `app/Modules/*` structure + `config/modules.php` + `make:module`  | S-3.4, S-3.8 | L      | P2 done          | One sample module moved; generator works; tests.                |
+| [x] | Custom stubs                                                      | S-3.5        | M      | P4 module layout | `stub:publish` produces project stubs.                          |
+| [x] | Feature toggles via config                                        | S-3.8        | M      | P4 module layout | Sidebar/routes/seeders only load enabled modules.               |
+| [x] | Rename/brand script + LICENSE                                     | S-3.2, L-03  | S      | —                | One command renames app/namespace; `LICENSE` exists.            |
+| [x] | Deploy/rollback/backup-restore runbook                            | DoD #5       | M      | —                | `docs/INFRASTRUCTURE.md` covers all three procedures.           |
+| [x] | Verify Docker build & clean clone                                 | DoD #1, #4   | M      | P1 done          | Image builds & runs; `composer setup` under 5 minutes on a clean clone. |
+| [x] | CHANGELOG + semantic versioning + CONTRIBUTING/issue/PR templates | S-3.6/S-3.7  | S      | —                | Files exist; version recorded.                                  |
+
+### P5 — Optional (only with a real need)
+
+| #   | Item                                                   | Audit ID | Effort | Depends on  |
+| --- | ------------------------------------------------------ | -------- | ------ | ----------- |
+| [ ] | SSO (LDAP/OIDC/Azure AD) via config                    | §5 SSO   | L      | Real need   |
+| [ ] | Approval/Workflow                                      | §5       | L      | Real need   |
+| [ ] | Document Numbering (`001/INV/XII/2026`, reset per period) | §5    | L      | Real need   |
+
+---
+
+## 5. Verification Commands
+
+Run these before marking an item done:
 
 ```bash
 composer audit
@@ -143,13 +148,15 @@ bun run build
 
 ---
 
-## 6. Log Progres
+## 6. Progress Log
 
-| Tanggal    | Item       | Perubahan                      | Verifikasi                               |
+| Date       | Item       | Change                      | Verification                               |
 | ---------- | ---------- | ------------------------------ | ---------------------------------------- |
-| 2026-12-03 | Audit awal | Isi `AUDIT.md` + rencana di §4 | 7 perintah dijalankan; kode tidak diubah |
-| 2026-12-03 | P1 selesai | H-01, H-02, H-03, M-01, CI audit/build, M-02, M-03, M-05 | PHPStan L8 0 error; Pint passed; 131 test passed; `bun audit` bersih; build lolos |
-| 2026-12-03 | P2 selesai | M-04, L-01, L-02, R-2.4, filter audit log, Settings App DB, breadcrumb + widget dashboard | PHPStan L8 0 error; Pint passed; 140+ test passed; `composer ci:check` hijau |
-| 2026-12-03 | P3 selesai (kecuali Excel/PDF) | Notifikasi, File Manager, System Health, Queue Monitor, laporan error import | PHPStan L8 0 error; Pint passed; 154 test passed / 451 assertion |
-| 2026-12-03 | P4 selesai (Docker belum diverifikasi) | Modul `app/Modules`, `make:module`, feature toggle, stubs, rename script, LICENSE, runbook, CHANGELOG, CONTRIBUTING, template issue/PR | PHPStan L8 0 error; Pint passed; 156 test passed / 458 assertion |
-| 2026-12-03 | P4 verifikasi Docker & clone | Perbaiki `Dockerfile` (opcache sudah built-in di PHP 8.5, `public/storage` symlink) + `.dockerignore`; `composer setup` di clone bersih | Image `app` & `web` build via Podman; `php artisan --version` = Laravel 13.45.0; setup 5,6 detik |
+| 2026-12-03 | Initial audit | Filled `AUDIT.md` + plan in §4 | 7 commands run; no code changed |
+| 2026-12-03 | P1 done | H-01, H-02, H-03, M-01, CI audit/build, M-02, M-03, M-05 | PHPStan L8 0 errors; Pint passed; 131 tests passed; `bun audit` clean; build passed |
+| 2026-12-03 | P2 done | M-04, L-01, L-02, R-2.4, audit log filters, DB Settings App, breadcrumbs + dashboard widget | PHPStan L8 0 errors; Pint passed; 140+ tests passed; `composer ci:check` green |
+| 2026-12-03 | P3 done (except Excel/PDF) | Notifications, File Manager, System Health, Queue Monitor, import error report | PHPStan L8 0 errors; Pint passed; 154 tests / 451 assertions |
+| 2026-12-03 | P4 done (Docker unverified) | `app/Modules`, `make:module`, feature toggles, stubs, rename script, LICENSE, runbook, CHANGELOG, CONTRIBUTING, issue/PR templates | PHPStan L8 0 errors; Pint passed; 156 tests / 458 assertions |
+| 2026-12-03 | P4 Docker & clone verification | Fixed `Dockerfile` (opcache is built into PHP 8.5, `public/storage` symlink) + `.dockerignore`; `composer setup` on a clean clone | `app` & `web` images built via Podman; `php artisan --version` = Laravel 13.45.0; setup took 5.6 s |
+| 2026-12-03 | P3 Excel/PDF export | `app/Actions/Exports/ExportData.php` + PDF view; export buttons became CSV/Excel/PDF menus in users, activity logs and dashboard; dependencies `phpoffice/phpspreadsheet` + `barryvdh/laravel-dompdf` | PHPStan L8 0 errors; Pint passed; export tests pass; full suite 163 tests / 465 assertions |
+| 2026-12-03 | Docs in English | Rewrote README, TODO and AUDIT in English; aligned architecture/PRD/workflow docs with the current code | Docs-only change; `composer ci:check` green |

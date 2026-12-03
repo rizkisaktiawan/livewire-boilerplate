@@ -36,6 +36,18 @@ test('dashboard can export analytics report csv', function () {
     $response->assertFileDownloaded();
 });
 
+test('dashboard can export analytics report as excel and pdf', function (string $format, string $extension) {
+    actingAsAdmin();
+
+    Livewire::test(Dashboard::class)
+        ->set('dateRange', '30')
+        ->call('exportReport', $format)
+        ->assertFileDownloaded('analytics-report-'.now()->format('Y-m-d').'.'.$extension);
+})->with([
+    'excel' => ['xlsx', 'xlsx'],
+    'pdf' => ['pdf', 'pdf'],
+]);
+
 test('exporting the analytics report requires the export permission', function () {
     $user = User::factory()->create();
     $role = Role::firstOrCreate(['name' => 'Viewer', 'guard_name' => 'web']);

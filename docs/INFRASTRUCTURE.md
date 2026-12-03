@@ -1,9 +1,10 @@
 # Infrastructure & Deployment — Laravel Livewire Boilerplate
 
 ## 1. System Requirements
-- **PHP**: `>= 8.3` with required extensions (OpenSSL, PDO, Mbstring, Tokenizer, XML, Ctype, JSON, BCMath).
+- **PHP**: `>= 8.3` with required extensions (OpenSSL, PDO, Mbstring, Tokenizer, XML, Ctype,
+  JSON, BCMath, GD, ZIP — GD and ZIP are needed for PDF/Excel exports).
 - **Bun**: `>= 1.0` (high-performance JavaScript runtime and package manager).
-- **Database**: MySQL 8.x / MariaDB or SQLite for local development.
+- **Database**: MySQL 8.x / MariaDB, or SQLite for local development and tests.
 
 ---
 
@@ -153,7 +154,7 @@ production at it. Keep at least one off-site copy (`BACKUP_DISK=s3`).
 Use the rename script on a clean tree when deriving a new project:
 
 ```bash
-scripts/rename-app.sh "Acme Portal" "Acme\\\\Portal"
+scripts/rename-app.sh "Acme Portal" 'Acme\Portal'
 composer dump-autoload
 bun run build
 php artisan test
