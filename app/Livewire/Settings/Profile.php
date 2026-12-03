@@ -25,8 +25,10 @@ class Profile extends Component
      */
     public function mount(): void
     {
-        $this->name = Auth::user()->name;
-        $this->email = Auth::user()->email;
+        $user = Auth::user() ?? abort(403);
+
+        $this->name = $user->name;
+        $this->email = $user->email;
     }
 
     /**
@@ -34,7 +36,7 @@ class Profile extends Component
      */
     public function updateProfileInformation(): void
     {
-        $user = Auth::user();
+        $user = Auth::user() ?? abort(403);
 
         if (config('fortify.lowercase_usernames')) {
             $this->email = Str::lower($this->email);
@@ -58,7 +60,7 @@ class Profile extends Component
      */
     public function resendVerificationNotification(): void
     {
-        $user = Auth::user();
+        $user = Auth::user() ?? abort(403);
 
         if ($user->hasVerifiedEmail()) {
             $this->redirectIntended(default: route('dashboard', absolute: false));

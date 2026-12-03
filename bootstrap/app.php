@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\ApplySettings;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,10 +21,16 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
         ]);
 
+        // Lets "log out other browser sessions" invalidate sessions that were
+        // authenticated with the previous password hash.
+        $middleware->authenticateSessions();
+
         // Global throttle for pages and Livewire updates (see the "web" limiter
         // registered in AppServiceProvider::configureRateLimiting()).
         $middleware->web(append: [
             'throttle:web',
+            ApplySettings::class,
+            EnsureUserIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

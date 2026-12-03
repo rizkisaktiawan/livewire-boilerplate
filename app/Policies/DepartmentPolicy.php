@@ -27,7 +27,7 @@ class DepartmentPolicy
 
     public function update(User $user, Department $department): bool
     {
-        return $user->can('update-departments');
+        return $user->can('edit-departments');
     }
 
     public function delete(User $user, Department $department): bool

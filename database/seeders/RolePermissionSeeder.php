@@ -36,6 +36,18 @@ class RolePermissionSeeder extends Seeder
 
             // Activity Logs Module
             'view-activity-logs',
+
+            // Reporting
+            'export-reports',
+
+            // Application Settings
+            'manage-settings',
+
+            // File Manager
+            'manage-files',
+
+            // Queue Monitor
+            'manage-queue',
         ];
 
         foreach ($permissions as $permission) {

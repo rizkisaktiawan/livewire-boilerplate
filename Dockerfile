@@ -67,7 +67,7 @@ RUN apk add --no-cache \
         libjpeg-turbo-dev \
         libpng-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" bcmath gd intl opcache pcntl pdo_mysql zip \
+    && docker-php-ext-install -j"$(nproc)" bcmath gd intl pcntl pdo_mysql zip \
     && apk del .build-deps
 
 RUN { \
@@ -115,7 +115,8 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY public /var/www/html/public
 COPY --from=assets /app/public/build /var/www/html/public/build
 
-RUN mkdir -p /var/www/html/storage/app/public \
+RUN rm -f /var/www/html/public/storage \
+    && mkdir -p /var/www/html/storage/app/public \
     && ln -s ../storage/app/public /var/www/html/public/storage
 
 EXPOSE 80

@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name', 'Laravel Livewire Boilerplate') }} — Enterprise Starter Kit</title>
+    <title>{{ config('app.name') }} — Enterprise Starter Kit</title>
     <meta name="description" content="Production-ready Laravel starter kit with Livewire, Flux UI, RBAC, audit trails, 2FA, and passkeys.">
 
     <link rel="icon" href="/favicon.ico" sizes="any">
@@ -25,10 +25,10 @@
             <a href="{{ url('/') }}" class="flex items-center gap-3 group">
                 <div
                     class="size-9 rounded-xl bg-gradient-to-tr from-rose-600 to-rose-500 text-white flex items-center justify-center font-bold text-base shadow-lg shadow-rose-500/20 group-hover:shadow-rose-500/30 transition">
-                    LB
+                    {{ \Illuminate\Support\Str::of(config('app.name'))->explode(' ')->map(fn ($word) => \Illuminate\Support\Str::substr($word, 0, 1))->take(2)->implode('') }}
                 </div>
                 <div>
-                    <span class="font-bold text-sm tracking-tight text-zinc-900 dark:text-zinc-100 block">Laravel Livewire Boilerplate</span>
+                    <span class="font-bold text-sm tracking-tight text-zinc-900 dark:text-zinc-100 block">{{ config('app.name') }}</span>
                     <span class="text-[10px] text-zinc-500 dark:text-zinc-400 block font-mono uppercase tracking-wider">Enterprise Starter Kit</span>
                 </div>
             </a>
@@ -338,7 +338,7 @@
         <div class="max-w-7xl mx-auto px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="flex items-center gap-3">
                 <div class="size-7 rounded-lg bg-gradient-to-tr from-rose-600 to-rose-500 text-white flex items-center justify-center font-bold text-xs">LB</div>
-                <span class="text-xs text-zinc-500">&copy; {{ date('Y') }} Laravel Livewire Boilerplate. {{ __('All rights reserved.') }}</span>
+                <span class="text-xs text-zinc-500">&copy; {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}</span>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-500">
                 <a href="https://github.com/rizkisaktiawan/livewire-boilerplate/blob/main/docs/PRD.md" target="_blank" class="hover:text-zinc-900 dark:hover:text-zinc-100 transition">{{ __('PRD') }}</a>

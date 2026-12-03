@@ -26,7 +26,7 @@ class UserPolicy
 
     public function update(User $user, User $model): bool
     {
-        return $user->can('update-users');
+        return $user->can('edit-users');
     }
 
     public function delete(User $user, User $model): bool

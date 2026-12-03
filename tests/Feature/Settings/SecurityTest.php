@@ -149,3 +149,41 @@ test('correct password must be provided to update password', function () {
 
     $response->assertHasErrors(['current_password']);
 });
+
+test('other browser sessions can be logged out with the current password', function () {
+    $user = User::factory()->create([
+        'password' => Hash::make('password'),
+    ]);
+
+    $oldHash = $user->password;
+
+    $this->actingAs($user);
+
+    Livewire::test(Security::class)
+        ->set('logout_password', 'password')
+        ->call('logoutOtherSessions')
+        ->assertHasNoErrors()
+        ->assertSet('logout_password', '');
+
+    $user->refresh();
+
+    expect($user->password)->not->toBe($oldHash)
+        ->and(Hash::check('password', $user->password))->toBeTrue();
+});
+
+test('other browser sessions are not logged out with a wrong password', function () {
+    $user = User::factory()->create([
+        'password' => Hash::make('password'),
+    ]);
+
+    $oldHash = $user->password;
+
+    $this->actingAs($user);
+
+    Livewire::test(Security::class)
+        ->set('logout_password', 'wrong-password')
+        ->call('logoutOtherSessions')
+        ->assertHasErrors(['logout_password']);
+
+    expect($user->refresh()->password)->toBe($oldHash);
+});

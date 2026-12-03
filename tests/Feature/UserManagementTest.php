@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Users\ImportUsers;
 use App\Livewire\Department\Index as DepartmentIndex;
 use App\Livewire\Role\Index as RoleIndex;
 use App\Livewire\User\Index as UserIndex;
@@ -7,7 +8,32 @@ use App\Models\Department;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
+
+function actingWithUserPermissions(string ...$permissions): User
+{
+    $user = User::factory()->create();
+    $role = Role::firstOrCreate(['name' => 'Limited', 'guard_name' => 'web']);
+
+    app()[PermissionRegistrar::class]->forgetCachedPermissions();
+    $role->syncPermissions($permissions);
+    $user->assignRole($role);
+    $user->refresh();
+
+    Auth::guard('web')->setUser($user);
+    Auth::shouldUse('web');
+    Livewire::actingAs($user);
+
+    return $user;
+}
+
+function csvUpload(string $contents): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent('users.csv', $contents);
+}
 
 test('users page can be rendered', function () {
     $user = actingAsAdmin();
@@ -97,4 +123,66 @@ test('users can be exported to csv', function () {
     Livewire::test(UserIndex::class)
         ->call('exportUsers')
         ->assertFileDownloaded();
+});
+
+test('editing a user is forbidden without the edit permission', function () {
+    actingWithUserPermissions('view-users');
+
+    $target = User::factory()->create();
+
+    Livewire::test(UserIndex::class)
+        ->call('openModal', $target->id)
+        ->assertForbidden();
+});
+
+test('importing users can not overwrite an existing account without edit permission', function () {
+    actingWithUserPermissions('view-users', 'create-users');
+
+    $existing = User::factory()->create(['name' => 'Original', 'email' => 'existing@example.com']);
+
+    Livewire::test(UserIndex::class)
+        ->set('csvFile', csvUpload("name,email\nOverwritten,existing@example.com\n"))
+        ->call('importUsers');
+
+    expect($existing->refresh()->name)->toBe('Original');
+});
+
+test('importing users can not create a department without department permission', function () {
+    actingWithUserPermissions('view-users', 'create-users');
+
+    Livewire::test(UserIndex::class)
+        ->set('csvFile', csvUpload("name,email,department\nJane,jane@example.com,New Unit\n"))
+        ->call('importUsers');
+
+    expect(Department::where('name', 'New Unit')->exists())->toBeFalse()
+        ->and(User::where('email', 'jane@example.com')->exists())->toBeFalse();
+});
+
+test('importing users creates accounts and reuses existing departments', function () {
+    actingWithUserPermissions('view-users', 'create-users', 'create-departments');
+
+    $department = Department::factory()->create(['name' => 'Engineering']);
+
+    Livewire::test(UserIndex::class)
+        ->set('csvFile', csvUpload("name,email,department\nJane,jane@example.com,Engineering\n"))
+        ->call('importUsers');
+
+    expect(User::where('email', 'jane@example.com')->first()?->department_id)->toBe($department->id)
+        ->and(Department::where('name', 'Engineering')->count())->toBe(1);
+});
+
+test('importing users reports the failing row number and reason', function () {
+    actingWithUserPermissions('view-users', 'create-users');
+
+    $path = tempnam(sys_get_temp_dir(), 'users');
+    file_put_contents($path, "name,email\nJane,jane@example.com\nBad,bad-email\n");
+
+    $result = app(ImportUsers::class)->handle($path);
+
+    unlink($path);
+
+    expect($result['imported'])->toBe(1)
+        ->and($result['errors'])->toHaveCount(1)
+        ->and($result['errors'][0])->toContain('Row 3')
+        ->and($result['errors'][0])->toContain('not a valid email address');
 });

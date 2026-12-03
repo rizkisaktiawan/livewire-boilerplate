@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -44,6 +45,9 @@ class GlobalSearch extends Component
         $this->query = '';
     }
 
+    /**
+     * @return array<int, array{label: string, icon: string, route?: string, items: array<int, array{title: string, subtitle: string, url: string}>}>
+     */
     #[Computed]
     public function results(): array
     {
@@ -189,7 +193,7 @@ class GlobalSearch extends Component
                     ->get()
                     ->map(fn (Department $department) => [
                         'title' => $department->name,
-                        'subtitle' => $department->parent?->name ?? __('Top level'),
+                        'subtitle' => $department->parent->name ?? __('Top level'),
                         'url' => route('departments.index'),
                     ])
                     ->toArray(),
@@ -222,7 +226,7 @@ class GlobalSearch extends Component
         return $results;
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.global-search');
     }

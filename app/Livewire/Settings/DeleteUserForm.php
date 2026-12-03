@@ -22,7 +22,7 @@ class DeleteUserForm extends Component
             'password' => $this->currentPasswordRules(),
         ]);
 
-        $user = Auth::user();
+        $user = Auth::user() ?? abort(403);
         $logout();
         $user->forceDelete();
 

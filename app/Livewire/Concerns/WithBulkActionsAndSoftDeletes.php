@@ -4,6 +4,7 @@ namespace App\Livewire\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Shared selection state, soft-delete filtering and bulk actions for the
@@ -94,7 +95,7 @@ trait WithBulkActionsAndSoftDeletes
 
     protected function authorizeBulkAction(): void
     {
-        abort_unless(auth()->user()?->can($this->bulkActionPermission()), 403);
+        abort_unless(Gate::allows($this->bulkActionPermission()), 403);
     }
 
     public function restore(string $id): void

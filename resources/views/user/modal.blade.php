@@ -45,6 +45,9 @@
                 <flux:error name="department_id" />
             </flux:field>
 
+            <flux:switch wire:model="is_active" :label="__('Active')"
+                :description="__('Inactive users cannot sign in.')" />
+
             <flux:field>
                 <flux:label>{{ __('Role') }}</flux:label>
                 <flux:select wire:model="role_id" placeholder="{{ __('Select Role') }}">

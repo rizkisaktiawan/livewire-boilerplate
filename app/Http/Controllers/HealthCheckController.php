@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Backup\BackupDestination\BackupDestination;
+use Throwable;
 
 class HealthCheckController extends Controller
 {
@@ -21,12 +24,16 @@ class HealthCheckController extends Controller
         $checks = [
             'database' => $this->checkDatabase(),
             'redis' => $this->checkRedis(),
+            'queue' => $this->checkQueue(),
+            'storage' => $this->checkStorage(),
+            'last_backup' => $this->lastBackupDate(),
         ];
 
         $isHealthy = ! in_array(false, $checks, true);
 
         return response()->json([
             'status' => $isHealthy ? 'healthy' : 'unhealthy',
+            'version' => config('app.version', '1.0.0'),
             'timestamp' => now()->toISOString(),
             'checks' => $checks,
         ], $isHealthy ? 200 : 503);
@@ -38,7 +45,7 @@ class HealthCheckController extends Controller
             DB::connection()->getPdo();
 
             return true;
-        } catch (\Exception $e) {
+        } catch (Throwable) {
             return false;
         }
     }
@@ -54,8 +61,54 @@ class HealthCheckController extends Controller
 
             // Skip Redis check if not using Redis
             return true;
-        } catch (\Exception $e) {
+        } catch (Throwable) {
             return false;
+        }
+    }
+
+    /**
+     * The database queue is the only queued driver that needs a reachable
+     * connection; "sync" runs jobs inline and always succeeds.
+     */
+    protected function checkQueue(): bool
+    {
+        if (config('queue.default') !== 'database') {
+            return true;
+        }
+
+        try {
+            DB::connection()->table('jobs')->count();
+
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    protected function checkStorage(): bool
+    {
+        try {
+            return Storage::disk(config('filesystems.default'))->exists('.');
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Date of the newest backup on the configured backup disk, or null when
+     * no backup has been taken yet.
+     */
+    protected function lastBackupDate(): ?string
+    {
+        try {
+            $destination = BackupDestination::create(
+                (string) config('backup.monitor_backups.0.disks.0', 'local'),
+                (string) config('backup.monitor_backups.0.name', 'laravel-backup'),
+            );
+
+            return $destination->newestBackup()?->date()->toISOString();
+        } catch (Throwable) {
+            return null;
         }
     }
 }

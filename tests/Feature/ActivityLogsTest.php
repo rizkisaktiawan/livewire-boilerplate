@@ -2,6 +2,7 @@
 
 use App\Livewire\ActivityLogs;
 use App\Models\ActivityLog;
+use App\Models\Department;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -61,4 +62,49 @@ test('activity logs can be searched', function () {
         ->set('search', 'LOGIN_SUCCESS')
         ->assertSee('LOGIN_SUCCESS')
         ->assertDontSee('LOGOUT');
+});
+
+test('activity logs can be filtered by user, model and date', function () {
+    $admin = actingAsAdmin();
+    ActivityLog::query()->delete();
+
+    $other = User::factory()->create();
+
+    ActivityLog::factory()->create([
+        'causer_id' => $admin->id,
+        'causer_type' => User::class,
+        'subject_type' => User::class,
+        'action' => 'ADMIN_ACTION',
+        'description' => 'Admin action',
+        'created_at' => now()->subDays(3),
+    ]);
+
+    ActivityLog::factory()->create([
+        'causer_id' => $other->id,
+        'causer_type' => User::class,
+        'subject_type' => Department::class,
+        'action' => 'OTHER_ACTION',
+        'description' => 'Other action',
+        'created_at' => now(),
+    ]);
+
+    Livewire::test(ActivityLogs::class)
+        ->set('filterUser', $admin->id)
+        ->assertSee('ADMIN_ACTION')
+        ->assertDontSee('OTHER_ACTION');
+
+    Livewire::test(ActivityLogs::class)
+        ->set('filterModel', Department::class)
+        ->assertSee('OTHER_ACTION')
+        ->assertDontSee('ADMIN_ACTION');
+
+    Livewire::test(ActivityLogs::class)
+        ->set('filterDateFrom', now()->subDay()->toDateString())
+        ->assertSee('OTHER_ACTION')
+        ->assertDontSee('ADMIN_ACTION');
+
+    Livewire::test(ActivityLogs::class)
+        ->set('filterDateTo', now()->subDay()->toDateString())
+        ->assertSee('ADMIN_ACTION')
+        ->assertDontSee('OTHER_ACTION');
 });

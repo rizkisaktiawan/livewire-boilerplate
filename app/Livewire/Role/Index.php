@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Spatie\Permission\Models\Permission;
@@ -41,14 +42,14 @@ class Index extends Component
 
     public function confirmRestore(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-roles'), 403);
+        abort_unless(Gate::allows('delete-roles'), 403);
         $this->restoringId = $id;
         $this->showRestoreModal = true;
     }
 
     public function restoreConfirmed(): void
     {
-        abort_unless(auth()->user()->can('delete-roles'), 403);
+        abort_unless(Gate::allows('delete-roles'), 403);
         if ($this->restoringId) {
             $role = Role::withTrashed()->findOrFail($this->restoringId);
             $role->restore();
@@ -61,14 +62,14 @@ class Index extends Component
 
     public function confirmForceDelete(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-roles'), 403);
+        abort_unless(Gate::allows('delete-roles'), 403);
         $this->forceDeletingId = $id;
         $this->showForceDeleteModal = true;
     }
 
     public function forceDeleteConfirmed(): void
     {
-        abort_unless(auth()->user()->can('delete-roles'), 403);
+        abort_unless(Gate::allows('delete-roles'), 403);
         if ($this->forceDeletingId) {
             $role = Role::withTrashed()->findOrFail($this->forceDeletingId);
             $role->forceDelete();
@@ -122,7 +123,7 @@ class Index extends Component
 
     public function openModal(?string $id = null): void
     {
-        abort_unless(auth()->user()->can($id ? 'edit-roles' : 'create-roles'), 403);
+        $this->authorize($id ? 'update' : 'create', $id ? Role::withTrashed()->findOrFail($id) : Role::class);
         $this->resetValidation();
         $this->editingId = $id;
 
@@ -149,7 +150,10 @@ class Index extends Component
 
     public function save(): void
     {
-        abort_unless(auth()->user()->can($this->editingId ? 'edit-roles' : 'create-roles'), 403);
+        $this->authorize(
+            $this->editingId ? 'update' : 'create',
+            $this->editingId ? Role::withTrashed()->findOrFail($this->editingId) : Role::class,
+        );
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255', 'unique:roles,name,'.$this->editingId],
             'description' => ['nullable', 'string'],
@@ -240,7 +244,7 @@ class Index extends Component
 
     public function confirmDelete(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-roles'), 403);
+        abort_unless(Gate::allows('delete-roles'), 403);
         $role = Role::findOrFail($id);
         if ($role->isDeletableByUser(auth()->user()) || $role->name === 'Admin') {
             session()->flash('error', __('Cannot delete Admin role.'));
@@ -258,7 +262,7 @@ class Index extends Component
 
     public function deleteConfirmed(): void
     {
-        abort_unless(auth()->user()->can('delete-roles'), 403);
+        abort_unless(Gate::allows('delete-roles'), 403);
         if ($this->deletingId) {
             $role = Role::findOrFail($this->deletingId);
             if (! $role->isDeletableByUser(auth()->user())) {
@@ -284,7 +288,7 @@ class Index extends Component
 
     public function delete(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-roles'), 403);
+        abort_unless(Gate::allows('delete-roles'), 403);
         $role = Role::findOrFail($id);
         if (! $role->isDeletableByUser(auth()->user())) {
             session()->flash('error', __('Cannot delete Admin role.'));
@@ -310,7 +314,7 @@ class Index extends Component
 
     public function bulkDelete(): void
     {
-        abort_unless(auth()->user()->can('delete-roles'), 403);
+        abort_unless(Gate::allows('delete-roles'), 403);
         if (empty($this->selected)) {
             return;
         }
@@ -337,7 +341,7 @@ class Index extends Component
 
     public function render(): View
     {
-        abort_unless(auth()->user()->can('view-roles'), 403);
+        abort_unless(Gate::allows('view-roles'), 403);
         $escaped = $this->getEscapedSearch();
         $query = Role::with('permissions')
             ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$escaped}%"));

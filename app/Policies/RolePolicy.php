@@ -27,7 +27,7 @@ class RolePolicy
 
     public function update(User $user, Role $role): bool
     {
-        return $user->can('update-roles');
+        return $user->can('edit-roles');
     }
 
     public function delete(User $user, Role $role): bool

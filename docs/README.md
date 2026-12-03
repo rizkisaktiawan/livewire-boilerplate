@@ -16,7 +16,8 @@ This documentation acts as the **Single Source of Truth (SSOT)** for both human 
 6. [Infrastructure & Deployment](INFRASTRUCTURE.md) — Environment setup, PHP 8.3, database configuration, and build pipelines.
 7. [Developer & AI Workflow](WORKFLOW.md) — Adding modules, testing with Pest, static analysis with Larastan, linting, and AI tooling (Laravel Boost).
 8. [AI Agents Guidelines](AGENTS.md) — Operational instructions, code generation rules, and safety guardrails for AI assistants.
-9. [Project Roadmap & TODO](TODO.md) — Current sprint goals, backlog, and milestone tracking.
+9. [Project Roadmap & TODO](TODO.md) — Actionable work plan: priority, owner-facing checklist, and progress log.
+10. [Boilerplate Readiness Audit](AUDIT.md) — Frozen audit snapshot: criteria scores, evidence, and findings (H/M/L IDs).
 
 ---
 

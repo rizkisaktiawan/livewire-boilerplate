@@ -2,6 +2,8 @@
 
 namespace App\Livewire\User;
 
+use App\Actions\Users\ImportUsers;
+use App\Actions\Users\SaveUser;
 use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
 use App\Models\ActivityLog;
 use App\Models\Department;
@@ -9,9 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -48,6 +48,8 @@ class Index extends Component
 
     public ?string $role_id = null;
 
+    public bool $is_active = true;
+
     public ?string $deletingId = null;
 
     public bool $showDeleteModal = false;
@@ -62,14 +64,14 @@ class Index extends Component
 
     public function confirmDelete(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-users'), 403);
+        abort_unless(Gate::allows('delete-users'), 403);
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
 
     public function deleteConfirmed(): void
     {
-        abort_unless(auth()->user()->can('delete-users'), 403);
+        abort_unless(Gate::allows('delete-users'), 403);
         if ($this->deletingId) {
             $user = User::withTrashed()->findOrFail($this->deletingId);
             if ($user->id === auth()->id()) {
@@ -96,14 +98,14 @@ class Index extends Component
 
     public function confirmRestore(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-users'), 403);
+        abort_unless(Gate::allows('delete-users'), 403);
         $this->restoringId = $id;
         $this->showRestoreModal = true;
     }
 
     public function restoreConfirmed(): void
     {
-        abort_unless(auth()->user()->can('delete-users'), 403);
+        abort_unless(Gate::allows('delete-users'), 403);
         if ($this->restoringId) {
             $user = User::withTrashed()->findOrFail($this->restoringId);
             $user->restore();
@@ -116,14 +118,14 @@ class Index extends Component
 
     public function confirmForceDelete(string $id): void
     {
-        abort_unless(auth()->user()->can('delete-users'), 403);
+        abort_unless(Gate::allows('delete-users'), 403);
         $this->forceDeletingId = $id;
         $this->showForceDeleteModal = true;
     }
 
     public function forceDeleteConfirmed(): void
     {
-        abort_unless(auth()->user()->can('delete-users'), 403);
+        abort_unless(Gate::allows('delete-users'), 403);
         if ($this->forceDeletingId) {
             $user = User::withTrashed()->findOrFail($this->forceDeletingId);
             if ($user->id === auth()->id()) {
@@ -180,7 +182,7 @@ class Index extends Component
 
     public function openModal(?string $id = null): void
     {
-        abort_unless(auth()->user()->can($id ? 'edit-users' : 'create-users'), 403);
+        $this->authorize($id ? 'update' : 'create', $id ? User::withTrashed()->findOrFail($id) : User::class);
         $this->resetValidation();
         $this->editingId = $id;
 
@@ -191,6 +193,7 @@ class Index extends Component
                 $this->email = $user->email;
                 $this->password = '';
                 $this->department_id = $user->department_id;
+                $this->is_active = $user->is_active;
 
                 $role = $user->roles->first();
                 $this->role_id = $role instanceof Role ? (string) $role->getKey() : null;
@@ -201,6 +204,7 @@ class Index extends Component
             $this->password = '';
             $this->department_id = null;
             $this->role_id = null;
+            $this->is_active = true;
         }
 
         $this->showModal = true;
@@ -208,7 +212,7 @@ class Index extends Component
 
     public function openImportModal(): void
     {
-        abort_unless(auth()->user()->can('create-users'), 403);
+        abort_unless(Gate::allows('create-users'), 403);
         $this->resetValidation();
         $this->csvFile = null;
         $this->showImportModal = true;
@@ -216,7 +220,7 @@ class Index extends Component
 
     public function exportUsers(): StreamedResponse
     {
-        abort_unless(auth()->user()->can('view-users'), 403);
+        abort_unless(Gate::allows('view-users'), 403);
 
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
@@ -252,9 +256,9 @@ class Index extends Component
         }, 'users-'.date('Y-m-d').'.csv');
     }
 
-    public function importUsers(): void
+    public function importUsers(ImportUsers $importUsers): void
     {
-        abort_unless(auth()->user()->can('create-users'), 403);
+        abort_unless(Gate::allows('create-users'), 403);
         $this->validate([
             'csvFile' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
         ]);
@@ -265,62 +269,29 @@ class Index extends Component
             throw new RuntimeException('Unable to read the uploaded CSV file.');
         }
 
-        $handle = fopen($path, 'r');
-
-        if ($handle === false) {
-            throw new RuntimeException('Unable to open the uploaded CSV file.');
-        }
-
-        // Skip header
-        fgetcsv($handle);
-
-        $importedCount = 0;
-        while (($row = fgetcsv($handle)) !== false) {
-            if (count($row) >= 2) {
-                $name = trim($row[0]);
-                $email = trim($row[1]);
-                $deptName = isset($row[2]) ? trim($row[2]) : null;
-                $password = isset($row[3]) && ! empty(trim($row[3])) ? trim($row[3]) : Str::password(16);
-
-                if (! empty($name) && ! empty($email)) {
-                    $departmentId = null;
-                    if (! empty($deptName)) {
-                        $department = Department::firstOrCreate(['name' => $deptName]);
-                        $departmentId = $department->id;
-                    }
-
-                    User::updateOrCreate(
-                        ['email' => $email],
-                        [
-                            'name' => $name,
-                            'password' => Hash::make($password),
-                            'department_id' => $departmentId,
-                            'email_verified_at' => now(),
-                        ]
-                    );
-                    $importedCount++;
-                }
-            }
-        }
-        fclose($handle);
+        $result = $importUsers->handle($path);
 
         $this->showImportModal = false;
         $this->csvFile = null;
 
-        ActivityLog::create([
-            'causer_type' => User::class,
-            'causer_id' => auth()->id(),
-            'action' => 'IMPORT_USERS',
-            'description' => 'Imported '.$importedCount.' users from CSV',
-            'ip_address' => request()->ip(),
-        ]);
+        if ($result['errors'] !== []) {
+            session()->flash('error', __(':count users imported. :errors', [
+                'count' => $result['imported'],
+                'errors' => implode(' ', array_slice($result['errors'], 0, 5)),
+            ]));
 
-        session()->flash('success', __(':count users imported successfully.', ['count' => $importedCount]));
+            return;
+        }
+
+        session()->flash('success', __(':count users imported successfully.', ['count' => $result['imported']]));
     }
 
-    public function save(): void
+    public function save(SaveUser $saveUser): void
     {
-        abort_unless(auth()->user()->can($this->editingId ? 'edit-users' : 'create-users'), 403);
+        $this->authorize(
+            $this->editingId ? 'update' : 'create',
+            $this->editingId ? User::withTrashed()->findOrFail($this->editingId) : User::class,
+        );
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$this->editingId],
@@ -346,57 +317,12 @@ class Index extends Component
             $validated['role_id'] = null;
         }
 
-        if ($this->editingId) {
-            $user = User::withTrashed()->findOrFail($this->editingId);
-            $data = [
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'department_id' => $validated['department_id'],
-            ];
-            if (! empty($this->password)) {
-                $data['password'] = Hash::make($this->password);
-            }
-            $user->update($data);
-            ActivityLog::create([
-                'causer_type' => User::class,
-                'causer_id' => auth()->id(),
-                'action' => 'UPDATE_USER',
-                'description' => 'Updated user: '.$user->name,
-                'ip_address' => request()->ip(),
-            ]);
-        } else {
-            $user = User::create([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => Hash::make(Str::random(32)),
-                'department_id' => $validated['department_id'],
-                'email_verified_at' => now(),
-            ]);
-
-            try {
-                $token = Password::createToken($user);
-                $user->sendPasswordResetNotification($token);
-            } catch (\Throwable $e) {
-                // Ignore if mail driver fails in test environment
-            }
-
-            ActivityLog::create([
-                'causer_type' => User::class,
-                'causer_id' => auth()->id(),
-                'action' => 'INVITE_USER',
-                'description' => 'Invited user: '.$user->name.' ('.$user->email.')',
-                'ip_address' => request()->ip(),
-            ]);
-        }
-
-        if ($validated['role_id']) {
-            $role = Role::find($validated['role_id']);
-            if ($role) {
-                $user->syncRoles([$role]);
-            }
-        } else {
-            $user->syncRoles([]);
-        }
+        $saveUser->handle(
+            $validated,
+            $this->editingId,
+            $this->password !== '' ? $this->password : null,
+            $this->is_active,
+        );
 
         $this->showModal = false;
         session()->flash('success', __('User saved successfully.'));
@@ -404,7 +330,7 @@ class Index extends Component
 
     public function bulkDelete(): void
     {
-        abort_unless(auth()->user()->can('delete-users'), 403);
+        abort_unless(Gate::allows('delete-users'), 403);
         if (empty($this->selected)) {
             return;
         }
@@ -422,7 +348,7 @@ class Index extends Component
 
     public function render(): View
     {
-        abort_unless(auth()->user()->can('view-users'), 403);
+        abort_unless(Gate::allows('view-users'), 403);
         $escaped = $this->getEscapedSearch();
         $query = User::with(['department', 'roles'])
             ->when($this->search, fn ($q) => $q->where(function ($sub) use ($escaped) {

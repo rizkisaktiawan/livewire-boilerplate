@@ -1,11 +1,13 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/livewire-starter-kit",
+    "name": "rizkisaktiawan/livewire-boilerplate",
     "type": "project",
-    "description": "The official Laravel starter kit for Livewire.",
+    "description": "Enterprise Laravel Livewire starter kit with RBAC, audit logs, 2FA and passkeys.",
     "keywords": [
         "laravel",
-        "framework"
+        "livewire",
+        "starter-kit",
+        "boilerplate"
     ],
     "license": "MIT",
     "require": {

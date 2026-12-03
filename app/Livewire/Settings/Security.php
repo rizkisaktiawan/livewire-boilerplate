@@ -33,6 +33,8 @@ class Security extends Component
 
     public string $password_confirmation = '';
 
+    public string $logout_password = '';
+
     #[Locked]
     public bool $canManageTwoFactor;
 
@@ -79,12 +81,14 @@ class Security extends Component
     {
         $this->canManageTwoFactor = Features::canManageTwoFactorAuthentication();
 
+        $user = auth()->user() ?? abort(403);
+
         if ($this->canManageTwoFactor) {
-            if (Fortify::confirmsTwoFactorAuthentication() && is_null(auth()->user()->two_factor_confirmed_at)) {
-                $disableTwoFactorAuthentication(auth()->user());
+            if (Fortify::confirmsTwoFactorAuthentication() && is_null($user->two_factor_confirmed_at)) {
+                $disableTwoFactorAuthentication($user);
             }
 
-            $this->twoFactorEnabled = auth()->user()->hasEnabledTwoFactorAuthentication();
+            $this->twoFactorEnabled = $user->hasEnabledTwoFactorAuthentication();
             $this->requiresConfirmation = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
         }
 
@@ -111,7 +115,7 @@ class Security extends Component
             throw $e;
         }
 
-        Auth::user()->update([
+        (Auth::user() ?? abort(403))->update([
             'password' => $validated['password'],
         ]);
 
@@ -125,7 +129,7 @@ class Security extends Component
      */
     public function loadPasskeys(): void
     {
-        $this->passkeys = Auth::user()->passkeys()
+        $this->passkeys = (Auth::user() ?? abort(403))->passkeys()
             ->select(['id', 'name', 'credential', 'created_at', 'last_used_at'])
             ->latest()
             ->get()
@@ -133,7 +137,7 @@ class Security extends Component
                 'id' => $passkey->id,
                 'name' => $passkey->name,
                 'authenticator' => $passkey->authenticator,
-                'created_at_diff' => $passkey->created_at->diffForHumans(),
+                'created_at_diff' => $passkey->created_at?->diffForHumans() ?? '',
                 'last_used_at_diff' => $passkey->last_used_at?->diffForHumans(),
             ])
             ->all();
@@ -144,7 +148,7 @@ class Security extends Component
      */
     public function confirmDelete(string $passkeyId): void
     {
-        $passkey = Auth::user()->passkeys()->findOrFail($passkeyId);
+        $passkey = (Auth::user() ?? abort(403))->passkeys()->findOrFail($passkeyId);
 
         $this->deletingPasskeyId = $passkey->id;
         $this->deletingPasskeyName = $passkey->name;
@@ -160,7 +164,7 @@ class Security extends Component
             return;
         }
 
-        $user = Auth::user();
+        $user = Auth::user() ?? abort(403);
         $passkey = $user->passkeys()->findOrFail($this->deletingPasskeyId);
 
         $deletePasskey($user, $passkey);
@@ -184,16 +188,18 @@ class Security extends Component
      */
     public function enable(EnableTwoFactorAuthentication $enableTwoFactorAuthentication): void
     {
-        if (auth()->user()->hasEnabledTwoFactorAuthentication()) {
+        $user = auth()->user() ?? abort(403);
+
+        if ($user->hasEnabledTwoFactorAuthentication()) {
             $this->twoFactorEnabled = true;
 
             return;
         }
 
-        $enableTwoFactorAuthentication(auth()->user());
+        $enableTwoFactorAuthentication($user);
 
         if (! $this->requiresConfirmation) {
-            $this->twoFactorEnabled = auth()->user()->hasEnabledTwoFactorAuthentication();
+            $this->twoFactorEnabled = $user->hasEnabledTwoFactorAuthentication();
         }
 
         $this->loadSetupData();
@@ -206,11 +212,11 @@ class Security extends Component
      */
     private function loadSetupData(): void
     {
-        $user = auth()->user();
+        $user = auth()->user() ?? abort(403);
 
         try {
-            $this->qrCodeSvg = $user?->twoFactorQrCodeSvg();
-            $this->manualSetupKey = decrypt($user->two_factor_secret);
+            $this->qrCodeSvg = $user->twoFactorQrCodeSvg();
+            $this->manualSetupKey = decrypt($user->two_factor_secret ?? '');
         } catch (Exception) {
             $this->addError('setupData', 'Failed to fetch setup data.');
 
@@ -241,7 +247,7 @@ class Security extends Component
     {
         $this->validate();
 
-        $confirmTwoFactorAuthentication(auth()->user(), $this->code);
+        $confirmTwoFactorAuthentication(auth()->user() ?? abort(403), $this->code);
 
         $this->closeModal();
 
@@ -263,7 +269,7 @@ class Security extends Component
      */
     public function disable(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
-        $disableTwoFactorAuthentication(auth()->user());
+        $disableTwoFactorAuthentication(auth()->user() ?? abort(403));
 
         $this->twoFactorEnabled = false;
     }
@@ -284,7 +290,7 @@ class Security extends Component
         $this->resetErrorBag();
 
         if (! $this->requiresConfirmation) {
-            $this->twoFactorEnabled = auth()->user()->hasEnabledTwoFactorAuthentication();
+            $this->twoFactorEnabled = (auth()->user() ?? abort(403))->hasEnabledTwoFactorAuthentication();
         }
     }
 
@@ -319,6 +325,9 @@ class Security extends Component
         ];
     }
 
+    /**
+     * @return Collection<int, array{id: string, ip_address: string|null, user_agent: string|null, is_current: bool, last_active: string}>
+     */
     #[Computed]
     public function sessions(): Collection
     {
@@ -327,17 +336,24 @@ class Security extends Component
             ->orderBy('last_activity', 'desc')
             ->get()
             ->map(fn ($session) => [
-                'id' => $session->id,
-                'ip_address' => $session->ip_address,
-                'user_agent' => $session->user_agent,
+                'id' => (string) $session->id,
+                'ip_address' => $session->ip_address !== null ? (string) $session->ip_address : null,
+                'user_agent' => $session->user_agent !== null ? (string) $session->user_agent : null,
                 'is_current' => request()->hasSession() && $session->id === request()->session()->getId(),
-                'last_active' => Carbon::createFromTimestamp($session->last_activity)->diffForHumans(),
+                'last_active' => Carbon::createFromTimestamp((int) $session->last_activity)->diffForHumans(),
             ]);
     }
 
     public function logoutOtherSessions(): void
     {
-        Auth::logoutOtherCurrentDevices($this->current_password ?: '');
+        $this->validate([
+            'logout_password' => $this->currentPasswordRules(),
+        ]);
+
+        Auth::logoutOtherDevices($this->logout_password);
+
+        $this->reset('logout_password');
+
         Flux::toast(variant: 'success', text: __('Logged out other active sessions.'));
     }
 

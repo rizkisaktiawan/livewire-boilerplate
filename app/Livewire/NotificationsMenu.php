@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use Illuminate\Contracts\View\View;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\DatabaseNotificationCollection;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -14,6 +16,9 @@ class NotificationsMenu extends Component
         return auth()->user()?->unreadNotifications()->count() ?? 0;
     }
 
+    /**
+     * @return DatabaseNotificationCollection<int, DatabaseNotification>
+     */
     #[Computed]
     public function notifications(): DatabaseNotificationCollection
     {
@@ -31,7 +36,7 @@ class NotificationsMenu extends Component
         auth()->user()?->unreadNotifications->markAsRead();
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.notifications-menu');
     }

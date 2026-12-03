@@ -50,14 +50,28 @@
 
         <flux:spacer />
 
-        @can('view-activity-logs')
-            <flux:sidebar.nav>
+        <flux:sidebar.nav>
+            @if (config('modules.files.enabled'))
+                @can('manage-files')
+                    <flux:sidebar.item icon="folder" :href="route('files.index')"
+                        :current="request()->routeIs('files.index')" wire:navigate>
+                        {{ __('Files') }}
+                    </flux:sidebar.item>
+                @endcan
+            @endif
+            @can('view-activity-logs')
                 <flux:sidebar.item icon="clipboard-document-list" :href="route('activity-logs')"
                     :current="request()->routeIs('activity-logs')" wire:navigate>
                     {{ __('Activity Logs') }}
                 </flux:sidebar.item>
-            </flux:sidebar.nav>
-        @endcan
+            @endcan
+            @can('manage-queue')
+                <flux:sidebar.item icon="queue-list" :href="route('queue.index')"
+                    :current="request()->routeIs('queue.index')" wire:navigate>
+                    {{ __('Queue Monitor') }}
+                </flux:sidebar.item>
+            @endcan
+        </flux:sidebar.nav>
 
         <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
     </flux:sidebar>

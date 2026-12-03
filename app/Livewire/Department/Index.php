@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Department;
 
+use App\Actions\Departments\SaveDepartment;
 use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
 use App\Models\ActivityLog;
 use App\Models\Department;
@@ -10,6 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -95,14 +97,14 @@ class Index extends Component
 
     public function confirmRestore(string $id): void
     {
-        abort_unless(Auth::user()->can('delete-departments'), 403);
+        abort_unless(Gate::allows('delete-departments'), 403);
         $this->restoringId = $id;
         $this->showRestoreModal = true;
     }
 
     public function restoreConfirmed(): void
     {
-        abort_unless(Auth::user()->can('delete-departments'), 403);
+        abort_unless(Gate::allows('delete-departments'), 403);
         if ($this->restoringId) {
             $dept = Department::withTrashed()->findOrFail($this->restoringId);
             $dept->restore();
@@ -115,14 +117,14 @@ class Index extends Component
 
     public function confirmForceDelete(string $id): void
     {
-        abort_unless(Auth::user()->can('delete-departments'), 403);
+        abort_unless(Gate::allows('delete-departments'), 403);
         $this->forceDeletingId = $id;
         $this->showForceDeleteModal = true;
     }
 
     public function forceDeleteConfirmed(): void
     {
-        abort_unless(Auth::user()->can('delete-departments'), 403);
+        abort_unless(Gate::allows('delete-departments'), 403);
         if ($this->forceDeletingId) {
             $dept = Department::withTrashed()->findOrFail($this->forceDeletingId);
             $dept->forceDelete();
@@ -197,7 +199,7 @@ class Index extends Component
 
     public function openModal(?string $id = null): void
     {
-        abort_unless(Auth::user()->can($id ? 'edit-departments' : 'create-departments'), 403);
+        $this->authorize($id ? 'update' : 'create', $id ? Department::withTrashed()->findOrFail($id) : Department::class);
         $this->resetValidation();
         $this->editingId = $id;
 
@@ -217,9 +219,12 @@ class Index extends Component
         $this->showModal = true;
     }
 
-    public function save(): void
+    public function save(SaveDepartment $saveDepartment): void
     {
-        abort_unless(Auth::user()->can($this->editingId ? 'edit-departments' : 'create-departments'), 403);
+        $this->authorize(
+            $this->editingId ? 'update' : 'create',
+            $this->editingId ? Department::withTrashed()->findOrFail($this->editingId) : Department::class,
+        );
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255', 'unique:departments,name,'.$this->editingId],
             'description' => ['nullable', 'string'],
@@ -249,34 +254,7 @@ class Index extends Component
             $validated['parent_id'] = null;
         }
 
-        if ($this->editingId) {
-            $dept = Department::withTrashed()->findOrFail($this->editingId);
-            $dept->update([
-                'name' => $validated['name'],
-                'description' => $validated['description'],
-                'parent_id' => $validated['parent_id'],
-            ]);
-            ActivityLog::create([
-                'causer_type' => User::class,
-                'causer_id' => Auth::id(),
-                'action' => 'UPDATE_DEPARTMENT',
-                'description' => 'Updated department: '.$dept->name,
-                'ip_address' => request()->ip(),
-            ]);
-        } else {
-            $dept = Department::create([
-                'name' => $validated['name'],
-                'description' => $validated['description'],
-                'parent_id' => $validated['parent_id'],
-            ]);
-            ActivityLog::create([
-                'causer_type' => User::class,
-                'causer_id' => Auth::id(),
-                'action' => 'CREATE_DEPARTMENT',
-                'description' => 'Created department: '.$dept->name,
-                'ip_address' => request()->ip(),
-            ]);
-        }
+        $saveDepartment->handle($validated, $this->editingId);
 
         $this->showModal = false;
         session()->flash('success', __('Department saved successfully.'));
@@ -284,14 +262,14 @@ class Index extends Component
 
     public function confirmDelete(string $id): void
     {
-        abort_unless(Auth::user()->can('delete-departments'), 403);
+        abort_unless(Gate::allows('delete-departments'), 403);
         $this->deletingId = $id;
         $this->showDeleteModal = true;
     }
 
     public function deleteConfirmed(): void
     {
-        abort_unless(Auth::user()->can('delete-departments'), 403);
+        abort_unless(Gate::allows('delete-departments'), 403);
         if ($this->deletingId) {
             // Trashed rows are outside the default scope, and deleting one again
             // is a no-op that used to surface as a 404 from the tree view.
@@ -323,7 +301,7 @@ class Index extends Component
 
     public function bulkDelete(): void
     {
-        abort_unless(Auth::user()->can('delete-departments'), 403);
+        abort_unless(Gate::allows('delete-departments'), 403);
         if (empty($this->selected)) {
             return;
         }
@@ -446,7 +424,7 @@ class Index extends Component
 
     public function render(): View
     {
-        abort_unless(Auth::user()->can('view-departments'), 403);
+        abort_unless(Gate::allows('view-departments'), 403);
 
         $departments = null;
         $rootDepartments = collect();

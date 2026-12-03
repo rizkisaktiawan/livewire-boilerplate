@@ -34,5 +34,14 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      - name: Audit dependencies
+        run: |
+          composer audit
+          bun install --frozen-lockfile
+          bun audit
+
+      - name: Build assets
+        run: bun run build
+
       - name: Run CI Checks
         run: composer ci:check

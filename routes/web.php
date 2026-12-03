@@ -3,6 +3,7 @@
 use App\Http\Controllers\HealthCheckController;
 use App\Livewire\ActivityLogs;
 use App\Livewire\Dashboard;
+use App\Livewire\QueueMonitor;
 use App\Livewire\User\Index;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('users', Index::class)->middleware('can:view-users')->name('users.index');
     Route::get('roles', App\Livewire\Role\Index::class)->middleware('can:view-roles')->name('roles.index');
     Route::get('departments', App\Livewire\Department\Index::class)->middleware('can:view-departments')->name('departments.index');
+    if (config('modules.files.enabled')) {
+        Route::get('files', App\Modules\Files\Livewire\Index::class)->middleware('can:manage-files')->name('files.index');
+    }
+    Route::get('queue', QueueMonitor::class)->middleware('can:manage-queue')->name('queue.index');
 });
 
 require __DIR__.'/settings.php';

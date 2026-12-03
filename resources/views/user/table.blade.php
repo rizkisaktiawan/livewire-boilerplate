@@ -34,6 +34,11 @@
                                 class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400">
                                 {{ __('Trashed') }}
                             </span>
+                        @elseif (! $user->is_active)
+                            <span
+                                class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400">
+                                {{ __('Inactive') }}
+                            </span>
                         @endif
                     </div>
                     <div class="text-zinc-500 font-normal text-[11px]">{{ $user->email }}</div>

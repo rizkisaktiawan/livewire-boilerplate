@@ -334,7 +334,17 @@
                     @endforeach
                 </div>
 
-                <div class="flex items-center gap-4 pt-4">
+                <div class="flex flex-col gap-4 pt-4 sm:flex-row sm:items-end">
+                    <flux:input
+                        wire:model="logout_password"
+                        type="password"
+                        :label="__('Password')"
+                        :placeholder="__('Enter your current password')"
+                        autocomplete="current-password"
+                        viewable
+                        class="sm:max-w-xs"
+                    />
+
                     <flux:button variant="danger" wire:click="logoutOtherSessions">
                         {{ __('Log Out Other Browser Sessions') }}
                     </flux:button>
