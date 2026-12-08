@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 
 class ModuleServiceProvider extends ServiceProvider
 {
@@ -20,13 +21,25 @@ class ModuleServiceProvider extends ServiceProvider
         }
 
         foreach (File::directories($modulesPath) as $modulePath) {
+            $moduleName = basename($modulePath);
+            $lowerName = Str::lower($moduleName);
+
             $viewsPath = $modulePath.'/Views';
 
-            if (! File::isDirectory($viewsPath)) {
-                continue;
+            if (File::isDirectory($viewsPath)) {
+                $this->loadViewsFrom($viewsPath, $lowerName);
             }
 
-            $this->loadViewsFrom($viewsPath, Str::lower(basename($modulePath)));
+            $livewirePath = $modulePath.'/Livewire';
+
+            if (File::isDirectory($livewirePath)) {
+                Livewire::addNamespace(
+                    namespace: $lowerName,
+                    classNamespace: "App\\Modules\\{$moduleName}\\Livewire",
+                    classPath: $livewirePath,
+                    classViewPath: $viewsPath
+                );
+            }
         }
     }
 }

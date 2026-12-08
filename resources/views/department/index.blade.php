@@ -6,8 +6,6 @@
         </flux:button>
     </x-modules.header>
 
-    <x-modules.flash />
-
     <x-modules.toolbar :placeholder="__('Search departments...')">
         <x-modules.view-switch :is-tree="$isTree" />
         <x-modules.status-switch :current="$trashedFilter" />

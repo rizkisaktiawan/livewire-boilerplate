@@ -10,6 +10,7 @@ use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
+use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -24,6 +25,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Index extends Component
 {
+    public bool $showBulkDeleteModal = false;
+
+    public bool $showBulkRestoreModal = false;
+
+    public bool $showBulkForceDeleteModal = false;
+
+    public array $importErrors = [];
+
     /** @use WithBulkActionsAndSoftDeletes<User> */
     use WithBulkActionsAndSoftDeletes, WithFileUploads, WithPagination {
         WithBulkActionsAndSoftDeletes::bulkDelete as protected traitBulkDelete;
@@ -234,6 +243,7 @@ class Index extends Component
         abort_unless(Gate::allows('create-users'), 403);
         $this->resetValidation();
         $this->csvFile = null;
+        $this->importErrors = [];
         $this->showImportModal = true;
     }
 
@@ -316,21 +326,19 @@ class Index extends Component
             throw new RuntimeException('Unable to read the uploaded CSV file.');
         }
 
+        $this->importErrors = [];
         $result = $importUsers->handle($path);
 
-        $this->showImportModal = false;
-        $this->csvFile = null;
-
         if ($result['errors'] !== []) {
-            session()->flash('error', __(':count users imported. :errors', [
-                'count' => $result['imported'],
-                'errors' => implode(' ', array_slice($result['errors'], 0, 5)),
-            ]));
+            $this->importErrors = $result['errors'];
 
             return;
         }
 
-        session()->flash('success', __(':count users imported successfully.', ['count' => $result['imported']]));
+        $this->showImportModal = false;
+        $this->csvFile = null;
+        $this->importErrors = [];
+        Flux::toast(variant: 'success', text: __(':count users imported successfully.', ['count' => $result['imported']]));
     }
 
     public function save(SaveUser $saveUser): void

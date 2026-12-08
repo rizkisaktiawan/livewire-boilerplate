@@ -51,7 +51,8 @@ class SaveUser
                     'email' => $data['email'],
                     'password' => Hash::make(Str::random(32)),
                     'department_id' => $data['department_id'],
-                    'email_verified_at' => now(),
+                    'is_active' => $isActive,
+                    'email_verified_at' => null,
                 ]);
 
                 try {

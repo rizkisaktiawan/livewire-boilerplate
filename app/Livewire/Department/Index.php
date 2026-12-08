@@ -7,6 +7,7 @@ use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
 use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\User;
+use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -108,7 +109,7 @@ class Index extends Component
         if ($this->restoringId) {
             $dept = Department::withTrashed()->findOrFail($this->restoringId);
             $dept->restore();
-            session()->flash('success', __('Department restored successfully.'));
+            Flux::toast(variant: 'success', text: __('Department restored successfully.'));
         }
         $this->showRestoreModal = false;
         $this->restoringId = null;
@@ -122,7 +123,7 @@ class Index extends Component
         $dept = Department::withTrashed()->find($id);
 
         if (! $dept) {
-            session()->flash('error', __('Department not found.'));
+            Flux::toast(variant: 'danger', text: __('Department not found.'));
 
             return;
         }
@@ -137,7 +138,7 @@ class Index extends Component
         if ($this->forceDeletingId) {
             $dept = Department::withTrashed()->findOrFail($this->forceDeletingId);
             $dept->forceDelete();
-            session()->flash('success', __('Department permanently deleted.'));
+            Flux::toast(variant: 'success', text: __('Department permanently deleted.'));
         }
         $this->showForceDeleteModal = false;
         $this->forceDeletingId = null;
@@ -266,7 +267,7 @@ class Index extends Component
         $saveDepartment->handle($validated, $this->editingId);
 
         $this->showModal = false;
-        session()->flash('success', __('Department saved successfully.'));
+        Flux::toast(variant: 'success', text: __('Department saved successfully.'));
     }
 
     public function confirmDelete(string $id): void
@@ -278,25 +279,25 @@ class Index extends Component
         $dept = Department::withTrashed()->find($id);
 
         if (! $dept) {
-            session()->flash('error', __('Department not found.'));
+            Flux::toast(variant: 'error', text: __('Department not found.'));
 
             return;
         }
 
         if ($dept->trashed()) {
-            session()->flash('error', __('This department is already in the Trash Bin.'));
+            Flux::toast(variant: 'error', text: __('This department is already in the Trash Bin.'));
 
             return;
         }
 
         if ($dept->users()->exists()) {
-            session()->flash('error', __('Cannot delete department because it has assigned users.'));
+            Flux::toast(variant: 'error', text: __('Cannot delete department because it has assigned users.'));
 
             return;
         }
 
         if ($dept->children()->exists()) {
-            session()->flash('error', __('Cannot delete department because it has sub-departments.'));
+            Flux::toast(variant: 'error', text: __('Cannot delete department because it has sub-departments.'));
 
             return;
         }
@@ -313,13 +314,13 @@ class Index extends Component
             // is a no-op that used to surface as a 404 from the tree view.
             $dept = Department::withTrashed()->find($this->deletingId);
             if (! $dept) {
-                session()->flash('error', __('Department not found.'));
+                Flux::toast(variant: 'error', text: __('Department not found.'));
             } elseif ($dept->trashed()) {
-                session()->flash('error', __('This department is already in the Trash Bin.'));
+                Flux::toast(variant: 'error', text: __('This department is already in the Trash Bin.'));
             } elseif ($dept->users()->exists()) {
-                session()->flash('error', __('Cannot delete department because it has assigned users.'));
+                Flux::toast(variant: 'error', text: __('Cannot delete department because it has assigned users.'));
             } elseif ($dept->children()->exists()) {
-                session()->flash('error', __('Cannot delete department because it has sub-departments.'));
+                Flux::toast(variant: 'error', text: __('Cannot delete department because it has sub-departments.'));
             } else {
                 $dept->delete();
                 ActivityLog::create([
@@ -329,7 +330,7 @@ class Index extends Component
                     'description' => 'Deleted department: '.$dept->name,
                     'ip_address' => request()->ip(),
                 ]);
-                session()->flash('success', __('Department moved to the Trash Bin.'));
+                Flux::toast(variant: 'success', text: __('Department moved to the Trash Bin.'));
             }
         }
         $this->showDeleteModal = false;
@@ -352,7 +353,7 @@ class Index extends Component
             ->toArray();
 
         if (! empty($assignedDepts)) {
-            session()->flash('error', __('Cannot delete department(s) with assigned users or sub-departments: :depts', ['depts' => implode(', ', $assignedDepts)]));
+            Flux::toast(variant: 'error', text: __('Cannot delete department(s) with assigned users or sub-departments: :depts', ['depts' => implode(', ', $assignedDepts)]));
 
             return;
         }
@@ -360,7 +361,7 @@ class Index extends Component
         $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->delete();
         $this->selected = [];
         $this->selectAll = false;
-        session()->flash('success', __('Selected records moved to the Trash Bin.'));
+        Flux::toast(variant: 'success', text: __('Selected records moved to the Trash Bin.'));
     }
 
     /**

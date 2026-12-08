@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Concerns;
 
+use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -105,7 +106,7 @@ trait WithBulkActionsAndSoftDeletes
         $model = $this->getModelClass()::withTrashed()->findOrFail($id);
         $model->restore();
         $this->selected = [];
-        session()->flash('success', __('Record restored successfully.'));
+        Flux::toast(variant: 'success', text: __('Record restored successfully.'));
     }
 
     public function forceDelete(string $id): void
@@ -115,7 +116,7 @@ trait WithBulkActionsAndSoftDeletes
         $model = $this->getModelClass()::withTrashed()->findOrFail($id);
         $model->forceDelete();
         $this->selected = [];
-        session()->flash('success', __('Record permanently deleted.'));
+        Flux::toast(variant: 'success', text: __('Record permanently deleted.'));
     }
 
     public function bulkDelete(): void
@@ -129,7 +130,7 @@ trait WithBulkActionsAndSoftDeletes
         $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->delete();
         $this->selected = [];
         $this->selectAll = false;
-        session()->flash('success', __('Selected records moved to the Trash Bin.'));
+        Flux::toast(variant: 'success', text: __('Selected records moved to the Trash Bin.'));
     }
 
     public function bulkRestore(): void
@@ -143,7 +144,7 @@ trait WithBulkActionsAndSoftDeletes
         $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->restore();
         $this->selected = [];
         $this->selectAll = false;
-        session()->flash('success', __('Selected records restored successfully.'));
+        Flux::toast(variant: 'success', text: __('Selected records restored successfully.'));
     }
 
     public function bulkForceDelete(): void
@@ -157,7 +158,7 @@ trait WithBulkActionsAndSoftDeletes
         $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->forceDelete();
         $this->selected = [];
         $this->selectAll = false;
-        session()->flash('success', __('Selected records permanently deleted.'));
+        Flux::toast(variant: 'success', text: __('Selected records permanently deleted.'));
     }
 
     /**

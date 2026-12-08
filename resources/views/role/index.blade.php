@@ -6,8 +6,6 @@
         </flux:button>
     </x-modules.header>
 
-    <x-modules.flash />
-
     <x-modules.toolbar :placeholder="__('Search roles...')">
         <x-modules.status-switch :current="$trashedFilter" />
     </x-modules.toolbar>

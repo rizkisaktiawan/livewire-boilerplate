@@ -19,7 +19,6 @@
         </flux:button>
     </x-modules.header>
 
-    <x-modules.flash />
 
     <x-modules.toolbar :placeholder="__('Search users...')">
         <x-modules.status-switch :current="$trashedFilter" />
@@ -27,23 +26,30 @@
 
     <x-modules.bulk-actions :selected="$selected">
         @if ($trashedFilter === 'only')
-            <flux:button size="sm" variant="primary" wire:click="bulkRestore"
-                class="bg-emerald-600 hover:bg-emerald-500 text-white">
-                {{ __('Restore Selected') }}
-            </flux:button>
-            <flux:button size="sm" variant="danger" wire:click="bulkForceDelete"
-                wire:confirm="{{ __('Permanently delete the selected users? This cannot be undone.') }}">
-                {{ __('Delete Permanently') }}
-            </flux:button>
+            <flux:modal.trigger name="confirm-user-bulk-restore">
+                <flux:button size="sm" variant="primary" class="bg-emerald-600 hover:bg-emerald-500 text-white">
+                    {{ __('Restore Selected') }}
+                </flux:button>
+            </flux:modal.trigger>
+            <flux:modal.trigger name="confirm-user-bulk-force-delete">
+                <flux:button size="sm" variant="danger">
+                    {{ __('Delete Permanently') }}
+                </flux:button>
+            </flux:modal.trigger>
         @else
-            <flux:button size="sm" variant="danger" wire:click="bulkDelete"
-                wire:confirm="{{ __('Move the selected users to the Trash Bin? You can restore them later.') }}">
-                {{ __('Move to Trash') }}
-            </flux:button>
+            <flux:modal.trigger name="confirm-user-bulk-delete">
+                <flux:button size="sm" variant="danger">
+                    {{ __('Move to Trash') }}
+                </flux:button>
+            </flux:modal.trigger>
         @endif
     </x-modules.bulk-actions>
 
     @include('user.table')
+    <x-confirm-modal name="confirm-user-bulk-restore" wireModel="showBulkRestoreModal" :title="__('Restore selected users?')" :description="__('The selected users will be restored.')" wireClick="bulkRestore; $set('showBulkRestoreModal', false)" :buttonText="__('Restore')" variant="primary" />
+    <x-confirm-modal name="confirm-user-bulk-force-delete" wireModel="showBulkForceDeleteModal" :title="__('Permanently delete selected users?')" :description="__('This action cannot be undone.')" wireClick="bulkForceDelete; $set('showBulkForceDeleteModal', false)" :buttonText="__('Delete Permanently')" variant="danger" />
+    <x-confirm-modal name="confirm-user-bulk-delete" wireModel="showBulkDeleteModal" :title="__('Move selected users to Trash?')" :description="__('These users will be moved to the Trash Bin and can be restored later.')" wireClick="bulkDelete; $set('showBulkDeleteModal', false)" :buttonText="__('Move to Trash')" variant="danger" />
+
 
     @include('user.modal')
     <x-confirm-modal name="confirm-user-delete" :title="__('Move user to the Trash Bin?')"

@@ -12,8 +12,6 @@
         </flux:dropdown>
     </x-modules.header>
 
-    <x-modules.flash />
-
     <x-modules.toolbar :placeholder="__('Search activity logs...')" />
 
     <x-activity-logs.filters :users="$users" :subject-types="$subjectTypes"

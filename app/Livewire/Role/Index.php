@@ -6,6 +6,7 @@ use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
 use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\User;
+use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -53,7 +54,7 @@ class Index extends Component
         if ($this->restoringId) {
             $role = Role::withTrashed()->findOrFail($this->restoringId);
             $role->restore();
-            session()->flash('success', __('Role restored successfully.'));
+            Flux::toast(variant: 'success', text: __('Role restored successfully.'));
         }
         $this->showRestoreModal = false;
         $this->restoringId = null;
@@ -67,13 +68,13 @@ class Index extends Component
         $role = Role::withTrashed()->find($id);
 
         if (! $role) {
-            session()->flash('error', __('Role not found.'));
+            Flux::toast(variant: 'danger', text: __('Role not found.'));
 
             return;
         }
 
         if ($role->name === 'Admin') {
-            session()->flash('error', __('The Admin role cannot be deleted.'));
+            Flux::toast(variant: 'danger', text: __('The Admin role cannot be deleted.'));
 
             return;
         }
@@ -89,10 +90,10 @@ class Index extends Component
             $role = Role::withTrashed()->findOrFail($this->forceDeletingId);
 
             if ($role->name === 'Admin') {
-                session()->flash('error', __('The Admin role cannot be deleted.'));
+                Flux::toast(variant: 'danger', text: __('The Admin role cannot be deleted.'));
             } else {
                 $role->forceDelete();
-                session()->flash('success', __('Role permanently deleted.'));
+                Flux::toast(variant: 'success', text: __('Role permanently deleted.'));
             }
         }
         $this->showForceDeleteModal = false;
@@ -150,7 +151,7 @@ class Index extends Component
         if ($id) {
             $role = Role::with('permissions')->withTrashed()->find($id);
             if ($role && $role->isProtectedForUser(auth()->user())) {
-                session()->flash('error', __('The Admin role cannot be modified.'));
+                Flux::toast(variant: 'danger', text: __('The Admin role cannot be modified.'));
                 $this->showModal = false;
 
                 return;
@@ -185,7 +186,7 @@ class Index extends Component
 
             // Prevent editing protected roles (Admin or user cannot manage)
             if ($role->isProtectedForUser(auth()->user())) {
-                session()->flash('error', __('The Admin role cannot be modified.'));
+                Flux::toast(variant: 'danger', text: __('The Admin role cannot be modified.'));
                 $this->showModal = false;
 
                 return;
@@ -234,7 +235,7 @@ class Index extends Component
         }
 
         $this->showModal = false;
-        session()->flash('success', __('Role and permissions saved successfully.'));
+        Flux::toast(variant: 'success', text: __('Role and permissions saved successfully.'));
     }
 
     /**
@@ -271,13 +272,13 @@ class Index extends Component
         // Check the guards before opening the dialog so the user sees why the
         // action is blocked instead of confirming a delete that cannot happen.
         if (! $role->isDeletableByUser(auth()->user())) {
-            session()->flash('error', __('The Admin role cannot be deleted.'));
+            Flux::toast(variant: 'danger', text: __('The Admin role cannot be deleted.'));
 
             return;
         }
 
         if ($role->users()->exists()) {
-            session()->flash('error', __('Cannot delete role because it is assigned to users.'));
+            Flux::toast(variant: 'danger', text: __('Cannot delete role because it is assigned to users.'));
 
             return;
         }
@@ -292,9 +293,9 @@ class Index extends Component
         if ($this->deletingId) {
             $role = Role::findOrFail($this->deletingId);
             if (! $role->isDeletableByUser(auth()->user())) {
-                session()->flash('error', __('The Admin role cannot be deleted.'));
+                Flux::toast(variant: 'danger', text: __('The Admin role cannot be deleted.'));
             } elseif ($role->users()->exists()) {
-                session()->flash('error', __('Cannot delete role because it is assigned to users.'));
+                Flux::toast(variant: 'danger', text: __('Cannot delete role because it is assigned to users.'));
             } else {
                 $role->delete();
                 ActivityLog::create([
@@ -304,7 +305,7 @@ class Index extends Component
                     'description' => 'Deleted role: '.$role->name,
                     'ip_address' => request()->ip(),
                 ]);
-                session()->flash('success', __('Role moved to the Trash Bin.'));
+                Flux::toast(variant: 'success', text: __('Role moved to the Trash Bin.'));
             }
         }
         $this->deletingId = null;
@@ -323,7 +324,7 @@ class Index extends Component
         $adminRole = Role::where('name', 'Admin')->first();
         if ($adminRole && in_array((string) $adminRole->id, $this->selected, true)) {
             $this->selected = array_values(array_diff($this->selected, [(string) $adminRole->id]));
-            session()->flash('error', __('The Admin role was skipped; it cannot be deleted.'));
+            Flux::toast(variant: 'danger', text: __('The Admin role was skipped; it cannot be deleted.'));
         }
 
         if (empty($this->selected)) {
@@ -333,7 +334,7 @@ class Index extends Component
         // Prevent deleting roles assigned to users
         $assignedRoles = Role::whereIn('id', $this->selected)->has('users')->pluck('name')->toArray();
         if (! empty($assignedRoles)) {
-            session()->flash('error', __('Cannot delete role(s) assigned to users: :roles', ['roles' => implode(', ', $assignedRoles)]));
+            Flux::toast(variant: 'danger', text: __('Cannot delete role(s) assigned to users: :roles', ['roles' => implode(', ', $assignedRoles)]));
 
             return;
         }

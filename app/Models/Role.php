@@ -32,7 +32,7 @@ class Role extends SpatieRole
 
     /**
      * Check if this role can be modified by the given user.
-     * Admin role is always protected; non-admin users need edit-roles permission.
+     * Admin role is always protected; non-admin roles require the user to have the edit-roles permission.
      */
     public function isProtectedForUser(?User $user): bool
     {
@@ -41,8 +41,8 @@ class Role extends SpatieRole
             return true;
         }
 
-        // User can modify roles if they have edit-roles permission
-        return $user?->can('edit-roles') ?? false;
+        // If user does not have edit-roles permission, then the role is protected (cannot be modified)
+        return ! ($user?->can('edit-roles') ?? false);
     }
 
     /**

@@ -8,8 +8,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 class ImportUsers
 {
@@ -26,16 +28,58 @@ class ImportUsers
             throw new RuntimeException('Unable to open the uploaded CSV file.');
         }
 
-        // Skip header
+        $rows = [];
+        $lineNumber = 1;
         fgetcsv($handle);
+
+        while (($row = fgetcsv($handle)) !== false) {
+            $lineNumber++;
+            $rows[] = ['line' => $lineNumber, 'data' => $row];
+        }
+        fclose($handle);
+
+        if (empty($rows)) {
+            return ['imported' => 0, 'errors' => [__('The uploaded CSV file is empty.')]];
+        }
 
         $importedCount = 0;
         $errors = [];
-        $lineNumber = 1;
+        $emailsToCheck = [];
+        $deptNamesToCheck = [];
 
-        DB::transaction(function () use ($handle, &$importedCount, &$errors, &$lineNumber): void {
-            while (($row = fgetcsv($handle)) !== false) {
-                $lineNumber++;
+        foreach ($rows as $item) {
+            $row = $item['data'];
+            if (count($row) >= 2) {
+                $emailsToCheck[] = strtolower(trim((string) $row[1]));
+                if (isset($row[2]) && trim((string) $row[2]) !== '') {
+                    $deptNamesToCheck[] = trim((string) $row[2]);
+                }
+            }
+        }
+
+        $existingEmails = [];
+        if (! empty($emailsToCheck)) {
+            $existingEmails = User::withTrashed()
+                ->whereIn(DB::raw('LOWER(email)'), array_unique($emailsToCheck))
+                ->pluck('name', DB::raw('LOWER(email)'))
+                ->all();
+        }
+
+        $existingDepts = [];
+        if (! empty($deptNamesToCheck)) {
+            $existingDepts = Department::whereIn('name', array_unique($deptNamesToCheck))
+                ->pluck('id', 'name')
+                ->all();
+        }
+
+        $batchUsers = [];
+        $importedEmails = [];
+
+        DB::transaction(function () use ($rows, &$importedCount, &$errors, &$existingEmails, &$existingDepts, &$batchUsers, &$importedEmails): void {
+            $now = now();
+            foreach ($rows as $item) {
+                $lineNumber = $item['line'];
+                $row = $item['data'];
 
                 if (count($row) < 2) {
                     $errors[] = __('Row :row: expected at least name and email.', ['row' => $lineNumber]);
@@ -46,7 +90,6 @@ class ImportUsers
                 $name = trim((string) $row[0]);
                 $email = trim((string) $row[1]);
                 $deptName = isset($row[2]) ? trim((string) $row[2]) : '';
-                $password = isset($row[3]) && trim((string) $row[3]) !== '' ? trim((string) $row[3]) : Str::password(16);
 
                 if ($name === '') {
                     $errors[] = __('Row :row: name is required.', ['row' => $lineNumber]);
@@ -60,47 +103,69 @@ class ImportUsers
                     continue;
                 }
 
-                // Updating an existing account is an edit, not a create.
-                $exists = User::withTrashed()->where('email', $email)->exists();
-
-                if ($exists && ! Gate::allows('edit-users')) {
-                    $errors[] = __('Row :row: :email already exists and you cannot edit users.', ['row' => $lineNumber, 'email' => $email]);
+                $lowerEmail = strtolower($email);
+                if (isset($existingEmails[$lowerEmail])) {
+                    $errors[] = __('Row :row: Email ":email" is already registered (under the name: ":existingName"). Skipped.', [
+                        'row' => $lineNumber,
+                        'email' => $email,
+                        'existingName' => $existingEmails[$lowerEmail],
+                    ]);
 
                     continue;
                 }
 
                 $departmentId = null;
-
                 if ($deptName !== '') {
-                    $department = Department::where('name', $deptName)->first();
-
-                    if (! $department) {
+                    if (isset($existingDepts[$deptName])) {
+                        $departmentId = $existingDepts[$deptName];
+                    } else {
                         if (! Gate::allows('create-departments')) {
                             $errors[] = __('Row :row: department ":department" does not exist and you cannot create it.', ['row' => $lineNumber, 'department' => $deptName]);
 
                             continue;
                         }
-
                         $department = Department::create(['name' => $deptName]);
+                        $existingDepts[$deptName] = $department->id;
+                        $departmentId = $department->id;
                     }
-
-                    $departmentId = $department->id;
                 }
 
-                User::withTrashed()->updateOrCreate(
-                    ['email' => $email],
-                    [
-                        'name' => $name,
-                        'password' => Hash::make($password),
-                        'department_id' => $departmentId,
-                        'email_verified_at' => now(),
-                    ]
-                );
+                $batchUsers[] = [
+                    'id' => (string) Str::ulid(),
+                    'name' => $name,
+                    'email' => $email,
+                    'password' => Hash::make(Str::random(16)),
+                    'department_id' => $departmentId,
+                    'is_active' => true,
+                    'email_verified_at' => null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+
+                $existingEmails[$lowerEmail] = $name;
+                $importedEmails[] = $email;
                 $importedCount++;
+            }
+
+            if (! empty($batchUsers)) {
+                User::insert($batchUsers);
             }
         });
 
-        fclose($handle);
+        // Fetch newly created users in background response for notification
+        if (! empty($importedEmails)) {
+            dispatch(function () use ($importedEmails) {
+                $users = User::whereIn('email', $importedEmails)->get();
+                foreach ($users as $user) {
+                    try {
+                        $token = Password::createToken($user);
+                        $user->sendPasswordResetNotification($token);
+                    } catch (Throwable) {
+                        // Ignore
+                    }
+                }
+            })->afterResponse();
+        }
 
         ActivityLog::create([
             'causer_type' => User::class,

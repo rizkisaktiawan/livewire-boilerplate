@@ -8,8 +8,6 @@
         @endif
     </x-modules.header>
 
-    <x-modules.flash />
-
     <x-datatable :paginator="$jobs" :page-sizes="[15, 25, 50, 100]">
         <x-slot:head>
             <tr>
