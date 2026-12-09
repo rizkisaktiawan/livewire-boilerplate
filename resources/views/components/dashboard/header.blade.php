@@ -16,6 +16,16 @@
             </flux:select>
         </div>
 
+        @if (app()->getLocale() === 'id')
+            <flux:button href="{{ route('locale.switch', 'en') }}" variant="outline" size="sm" title="Switch to English">
+                🇮🇩 ID
+            </flux:button>
+        @else
+            <flux:button href="{{ route('locale.switch', 'id') }}" variant="outline" size="sm" title="Switch to Indonesian">
+                🇬🇧 EN
+            </flux:button>
+        @endif
+
         <flux:dropdown>
             <flux:button variant="outline" icon="arrow-down-tray" size="sm">
                 {{ __('Export Report') }}
