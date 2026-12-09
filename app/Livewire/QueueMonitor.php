@@ -13,7 +13,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use stdClass;
 
-#[Title('Queue monitor')]
+#[Title('Queue Monitor')]
 class QueueMonitor extends Component
 {
     use WithPagination;

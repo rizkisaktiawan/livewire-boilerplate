@@ -8,9 +8,18 @@
 <body class="min-h-screen bg-white dark:bg-zinc-800">
     <flux:sidebar sticky collapsible="mobile"
         class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
-        <flux:sidebar.header>
+        <flux:sidebar.header class="flex items-center justify-between">
             <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
-            <div class="ms-auto flex items-center gap-1">
+            <div class="flex items-center gap-1.5">
+                @if (app()->getLocale() === 'id')
+                    <flux:button href="{{ route('locale.switch', 'en') }}" variant="subtle" size="sm" title="Switch to English">
+                        🇮🇩
+                    </flux:button>
+                @else
+                    <flux:button href="{{ route('locale.switch', 'id') }}" variant="subtle" size="sm" title="Switch to Indonesian">
+                        🇬🇧
+                    </flux:button>
+                @endif
                 <livewire:notifications-menu />
             </div>
             <flux:sidebar.collapse class="lg:hidden" />

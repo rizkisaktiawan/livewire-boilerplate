@@ -36,7 +36,7 @@ class Index extends Component
         $path = $this->file->store('attachments', config('filesystems.default'));
 
         if ($path === false) {
-            throw new RuntimeException('Unable to store the uploaded file.');
+            throw new RuntimeException(__('Unable to store the uploaded file.'));
         }
 
         Attachment::create([

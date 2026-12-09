@@ -1,13 +1,12 @@
 <div>
     <flux:dropdown position="bottom" align="end">
-        <button type="button" class="relative rounded-lg p-2 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400" data-test="notifications-trigger">
-            <flux:icon icon="bell" variant="mini" />
+        <flux:button variant="subtle" size="sm" icon="bell" class="relative" data-test="notifications-trigger">
             @if ($this->unreadCount > 0)
-                <span class="absolute right-1 top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                <span class="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
                     {{ $this->unreadCount > 99 ? '99+' : $this->unreadCount }}
                 </span>
             @endif
-        </button>
+        </flux:button>
 
         <flux:menu class="w-80">
             <div class="flex items-center justify-between px-3 py-2">

@@ -1,7 +1,7 @@
 <x-datatable :paginator="$logs">
     <x-slot:head>
         <tr>
-            <th class="px-4 py-3.5 w-12">{{ __('No') }}</th>
+            <th class="px-4 py-3.5 w-12">{{ __('#') }}</th>
             <th class="px-6 py-3.5">{{ __('User') }}</th>
             <th class="px-6 py-3.5">{{ __('Action') }}</th>
             <th class="px-6 py-3.5">{{ __('Description') }}</th>

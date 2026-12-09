@@ -1,3 +1,11 @@
+@php
+    try {
+        $locale = session('locale') ?: \App\Models\Setting::get('locale') ?: config('app.locale');
+        app()->setLocale($locale);
+    } catch (\Throwable $e) {
+        // Fallback
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
 
@@ -63,7 +71,7 @@
 
     <!-- Footer -->
     <div class="relative z-20 max-w-xl w-full mx-auto text-center text-xs text-zinc-400 dark:text-zinc-600">
-        &copy; {{ date('Y') }} {{ config('app.name', 'Laravel') }}. All rights reserved.
+        &copy; {{ date('Y') }} {{ config('app.name', 'Laravel') }}. {{ __('All rights reserved.') }}
     </div>
 
     @fluxScripts

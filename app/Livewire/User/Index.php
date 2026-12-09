@@ -31,6 +31,7 @@ class Index extends Component
 
     public bool $showBulkForceDeleteModal = false;
 
+    /** @var array<int, string> */
     public array $importErrors = [];
 
     /** @use WithBulkActionsAndSoftDeletes<User> */

@@ -61,7 +61,8 @@ class ImportUsers
         if (! empty($emailsToCheck)) {
             $existingEmails = User::withTrashed()
                 ->whereIn(DB::raw('LOWER(email)'), array_unique($emailsToCheck))
-                ->pluck('name', DB::raw('LOWER(email)'))
+                ->get(['name', 'email'])
+                ->mapWithKeys(fn (User $user) => [strtolower($user->email) => $user->name])
                 ->all();
         }
 

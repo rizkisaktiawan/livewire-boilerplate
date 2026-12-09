@@ -5,10 +5,22 @@ use App\Livewire\ActivityLogs;
 use App\Livewire\Dashboard;
 use App\Livewire\QueueMonitor;
 use App\Livewire\User\Index;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 Route::get('/health', HealthCheckController::class)->name('health');
+Route::get('/locale/{locale}', function (string $locale) {
+    if (in_array($locale, ['en', 'id'])) {
+        session(['locale' => $locale]);
+        app()->setLocale($locale);
+        if (auth()->check()) {
+            Setting::setMany(['locale' => $locale]);
+        }
+    }
+
+    return redirect()->back();
+})->name('locale.switch');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', Dashboard::class)->name('dashboard');

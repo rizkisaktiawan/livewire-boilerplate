@@ -13,8 +13,8 @@
         </div>
     </div>
     <div class="flex items-center gap-4 text-xs text-zinc-500">
-        <span class="flex items-center gap-1.5"><span
-                class="size-2 rounded-full bg-emerald-500 animate-pulse"></span> Live Monitoring</span>
+        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            {{ __('Live Monitoring') }}</span>
         <span>{{ now()->format('D, M j, Y') }}</span>
     </div>
 </div>

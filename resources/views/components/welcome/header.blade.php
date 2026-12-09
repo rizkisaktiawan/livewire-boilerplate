@@ -23,6 +23,16 @@
         </nav>
 
         <div class="flex items-center gap-2">
+            @if (app()->getLocale() === 'id')
+                <flux:button href="{{ route('locale.switch', 'en') }}" variant="subtle" size="sm" title="Switch to English">
+                    🇮🇩 ID
+                </flux:button>
+            @else
+                <flux:button href="{{ route('locale.switch', 'id') }}" variant="subtle" size="sm" title="Switch to Indonesian">
+                    🇬🇧 EN
+                </flux:button>
+            @endif
+
             <flux:button x-data="" x-cloak
                 x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" variant="subtle"
                 size="sm" icon="sun" x-show="$flux.appearance === 'dark'" title="Switch to light mode" />

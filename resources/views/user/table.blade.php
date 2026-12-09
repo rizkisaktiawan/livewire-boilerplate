@@ -2,7 +2,7 @@
     <x-slot:head>
         <tr>
             <x-datatable.select-all />
-            <th class="px-4 py-3.5 w-12">{{ __('No') }}</th>
+            <th class="px-4 py-3.5 w-12">{{ __('#') }}</th>
             <th class="px-6 py-3.5">{{ __('Name & Email') }}</th>
             <th class="px-6 py-3.5">{{ __('Department') }}</th>
             <th class="px-6 py-3.5">{{ __('Role') }}</th>

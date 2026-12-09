@@ -50,7 +50,7 @@ class Application extends Component
         $this->logoPath = Setting::get('logo_path');
     }
 
-    public function save(): void
+    public function save(): mixed
     {
         abort_unless(Gate::allows('manage-settings'), 403);
 
@@ -95,7 +95,12 @@ class Application extends Component
         $this->logoPath = $logoPath;
         $this->logo = null;
 
+        app()->setLocale($this->locale);
+        session(['locale' => $this->locale]);
+
         Flux::toast(variant: 'success', text: __('Application settings saved.'));
+
+        return $this->redirect(request()->header('Referer'), navigate: true);
     }
 
     public function removeLogo(): void
