@@ -55,8 +55,6 @@ class Index extends Component
 
     public string $email = '';
 
-    public string $password = '';
-
     public ?string $department_id = null;
 
     public ?string $role_id = null;
@@ -220,7 +218,6 @@ class Index extends Component
             if ($user) {
                 $this->name = $user->name;
                 $this->email = $user->email;
-                $this->password = '';
                 $this->department_id = $user->department_id;
                 $this->is_active = $user->is_active;
 
@@ -230,7 +227,6 @@ class Index extends Component
         } else {
             $this->name = '';
             $this->email = '';
-            $this->password = '';
             $this->department_id = null;
             $this->role_id = null;
             $this->is_active = true;
@@ -355,14 +351,6 @@ class Index extends Component
             'role_id' => ['nullable', 'exists:roles,id'],
         ];
 
-        if (! $this->editingId) {
-            // Password not required for new user, handled via invite flow
-        } else {
-            if (! empty($this->password)) {
-                $rules['password'] = ['string', 'min:8'];
-            }
-        }
-
         $validated = $this->validate($rules);
 
         // Convert empty string to null for foreign keys (Livewire sends empty string for blank selects)
@@ -376,7 +364,6 @@ class Index extends Component
         $saveUser->handle(
             $validated,
             $this->editingId,
-            $this->password !== '' ? $this->password : null,
             $this->is_active,
         );
 

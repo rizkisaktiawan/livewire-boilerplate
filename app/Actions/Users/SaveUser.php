@@ -17,11 +17,12 @@ class SaveUser
      * Create or update a user, sync their role and write the audit entry.
      *
      * @param  array{name: string, email: string, department_id: string|null, role_id: string|null}  $data
-     * @param  string|null  $password  Only used when updating.
      */
-    public function handle(array $data, ?string $editingId = null, ?string $password = null, bool $isActive = true): User
+    public function handle(array $data, ?string $editingId = null, ?bool $isActive = true): User
     {
-        return DB::transaction(function () use ($data, $editingId, $password, $isActive): User {
+        $isActive = $isActive ?? true;
+
+        return DB::transaction(function () use ($data, $editingId, $isActive): User {
             if ($editingId !== null) {
                 $user = User::withTrashed()->findOrFail($editingId);
 
@@ -31,10 +32,6 @@ class SaveUser
                     'department_id' => $data['department_id'],
                     'is_active' => $isActive,
                 ];
-
-                if ($password !== null && $password !== '') {
-                    $attributes['password'] = Hash::make($password);
-                }
 
                 $user->update($attributes);
 

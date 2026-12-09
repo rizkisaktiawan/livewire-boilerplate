@@ -21,21 +21,14 @@
                 <flux:error name="email" />
             </flux:field>
 
-            @if ($editingId)
-                <flux:field>
-                    <flux:label>{{ __('Password') }}</flux:label>
-                    <flux:input wire:model="password" type="password"
-                        placeholder="{{ __('Leave blank to keep current password') }}" />
-                    <flux:error name="password" />
-                </flux:field>
-            @else
+            @unless ($editingId)
                 <div
                     class="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 text-xs text-zinc-600 dark:text-zinc-400 flex items-start gap-2">
                     <flux:icon icon="information-circle" class="size-4 shrink-0 text-zinc-500 mt-0.5" />
                     <p>{{ __('An invitation email containing a secure password setup link will be automatically dispatched to this email address upon saving.') }}
                     </p>
                 </div>
-            @endif
+            @endunless
 
             <flux:field>
                 <flux:label>{{ __('Department') }}</flux:label>

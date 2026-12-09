@@ -35,7 +35,7 @@ test('it updates a user and keeps the role in sync', function () {
         'email' => $user->email,
         'department_id' => null,
         'role_id' => $role->id,
-    ], $user->id, null, false);
+    ], $user->id, false);
 
     $user->refresh();
 

@@ -11,7 +11,8 @@
                 {{ auth()->user()->roles->pluck('name')->join(', ') ?: __('User') }}
             </span>
         </div>
-        <div class="shrink-0 ms-auto size-6 flex justify-center items-center text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors">
+        <div
+            class="shrink-0 ms-auto size-6 flex justify-center items-center text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors">
             <flux:icon icon="chevrons-up-down" variant="micro" />
         </div>
     </button>
@@ -21,7 +22,8 @@
             <flux:avatar :name="auth()->user()->name" :initials="auth()->user()->initials()" />
             <div class="grid flex-1 text-start text-sm leading-tight truncate">
                 <flux:heading class="truncate font-semibold">{{ auth()->user()->name }}</flux:heading>
-                <flux:text class="truncate text-xs text-zinc-500 dark:text-zinc-400">{{ auth()->user()->email }}</flux:text>
+                <flux:text class="truncate text-xs text-zinc-500 dark:text-zinc-400">{{ auth()->user()->email }}
+                </flux:text>
             </div>
         </div>
 
@@ -29,7 +31,8 @@
 
         <div class="px-3 py-2">
             <flux:field variant="inline" class="cursor-pointer flex items-center justify-between">
-                <flux:label class="text-xs font-medium text-zinc-700 dark:text-zinc-300 select-none">{{ __('Dark Mode') }}</flux:label>
+                <flux:label class="text-xs font-medium text-zinc-700 dark:text-zinc-300 select-none">
+                    {{ __('Dark Mode') }}</flux:label>
                 <flux:switch x-bind:checked="$flux.appearance === 'dark'"
                     x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" />
             </flux:field>
@@ -43,7 +46,8 @@
             </flux:menu.item>
             <flux:modal.trigger name="confirm-logout">
                 <flux:menu.item as="button" type="button" icon="arrow-right-start-on-rectangle"
-                    class="w-full cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-300" data-test="logout-button">
+                    class="w-full cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-300"
+                    data-test="logout-button">
                     {{ __('Log out') }}
                 </flux:menu.item>
             </flux:modal.trigger>

@@ -12,11 +12,13 @@
             <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
             <div class="flex items-center gap-1.5">
                 @if (app()->getLocale() === 'id')
-                    <flux:button href="{{ route('locale.switch', 'en') }}" variant="subtle" size="sm" title="Switch to English">
+                    <flux:button href="{{ route('locale.switch', 'en') }}" variant="subtle" size="sm"
+                        title="Switch to English">
                         🇮🇩
                     </flux:button>
                 @else
-                    <flux:button href="{{ route('locale.switch', 'id') }}" variant="subtle" size="sm" title="Switch to Indonesian">
+                    <flux:button href="{{ route('locale.switch', 'id') }}" variant="subtle" size="sm"
+                        title="Switch to Indonesian">
                         🇬🇧
                     </flux:button>
                 @endif
@@ -90,7 +92,9 @@
         <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
         <div class="ms-auto flex items-center gap-1">
-            <button type="button" @click="$dispatch('open-global-search')" class="p-2 text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200" title="{{ __('Quick search...') }}">
+            <button type="button" @click="$dispatch('open-global-search')"
+                class="p-2 text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
+                title="{{ __('Quick search...') }}">
                 <flux:icon icon="magnifying-glass" variant="micro" class="size-5" />
             </button>
             <livewire:notifications-menu />
