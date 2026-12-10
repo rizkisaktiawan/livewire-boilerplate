@@ -8,6 +8,7 @@
 <body class="min-h-screen bg-white dark:bg-zinc-800">
     <flux:sidebar sticky collapsible="mobile"
         class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+
         <flux:sidebar.header class="flex items-center justify-between">
             <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
             <div class="flex items-center gap-1.5">
