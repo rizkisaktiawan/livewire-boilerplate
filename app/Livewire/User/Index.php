@@ -83,8 +83,8 @@ class Index extends Component
     public ?string $filterStatus = null;
 
     /**
-     * @param string $property
-     * @param mixed $value
+     * @param  string  $property
+     * @param  mixed  $value
      */
     public function updated($property, $value): void
     {
@@ -106,9 +106,6 @@ class Index extends Component
         $this->selectAll = false;
     }
 
-    /**
-     * @return int
-     */
     public function getActiveFilterCountProperty(): int
     {
         $count = 0;
