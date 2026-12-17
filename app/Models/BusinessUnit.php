@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\BusinessUnitFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class BusinessUnit extends Model
 {
-    /** @use HasFactory<\Database\Factories\BusinessUnitFactory> */
+    /** @use HasFactory<BusinessUnitFactory> */
     use HasFactory, HasUlids, LogsActivity, SoftDeletes;
 
     public function getActivitylogOptions(): LogOptions

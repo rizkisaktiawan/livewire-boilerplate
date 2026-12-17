@@ -12,8 +12,6 @@
         </flux:dropdown>
     </x-modules.header>
 
-    <x-modules.toolbar :placeholder="__('Search activity logs...')" />
-
     <x-activity-logs.filters :users="$users" :subject-types="$subjectTypes" :active-filter-count="$activeFilterCount" :date-range-preset="$dateRangePreset" />
 
     @include('activityLogs.table')

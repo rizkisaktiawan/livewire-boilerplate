@@ -20,9 +20,7 @@
     </x-modules.header>
 
 
-    <x-modules.toolbar :placeholder="__('Search users...')">
-        <x-modules.status-switch :current="$trashedFilter" />
-    </x-modules.toolbar>
+    <x-users.filters :departments="$departments" :roles="$roles" :active-filter-count="$activeFilterCount" :trashed-filter="$trashedFilter" />
 
     <x-modules.bulk-action-bar :selected="$selected" :trashed-filter="$trashedFilter" restore-trigger="confirm-user-bulk-restore"
         force-delete-trigger="confirm-user-bulk-force-delete" delete-trigger="confirm-user-bulk-delete" />
@@ -31,11 +29,6 @@
 
 
     @include('user.modal')
-    <x-modules.confirm-modals 
-        prefix="user" 
-        :resource-singular="__('user')" 
-        :resource-plural="__('users')"
-        delete-action="deleteConfirmed"
+    <x-modules.confirm-modals prefix="user" :resource-singular="__('user')" :resource-plural="__('users')" delete-action="deleteConfirmed"
         single-delete-description="__('This user will be moved to the Trash Bin and can be restored later. They will no longer be able to sign in.')"
-        single-force-delete-description="__('This action cannot be undone. The user will be permanently removed and cannot sign in again.')"
-    />
+        single-force-delete-description="__('This action cannot be undone. The user will be permanently removed and cannot sign in again.')" />

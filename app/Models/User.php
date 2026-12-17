@@ -91,6 +91,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * @return BelongsTo<BusinessUnit, $this>
+     */
+    public function businessUnit(): BelongsTo
+    {
+        return $this->belongsTo(BusinessUnit::class);
+    }
+
+    /**
      * Send the password reset mail through the queue instead of inline.
      */
     public function sendPasswordResetNotification($token): void

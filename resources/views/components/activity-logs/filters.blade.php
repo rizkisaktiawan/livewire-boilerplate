@@ -1,9 +1,4 @@
-@props([
-    'users',
-    'subjectTypes',
-    'activeFilterCount' => 0,
-    'dateRangePreset' => '',
-])
+@props(['users', 'subjectTypes', 'activeFilterCount' => 0, 'dateRangePreset' => ''])
 
 @php
     $presets = [
@@ -14,67 +9,69 @@
     ];
 @endphp
 
-<div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs space-y-4">
+<div data-modules-toolbar
+    class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl p-4 space-y-4 shadow-xs transition-all duration-200">
+    <!-- Top Row: Search Input & Quick Range Presets / Clear Filters -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-            <flux:icon name="funnel" class="size-4 text-zinc-500" />
-            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                {{ __('Filters') }}
-            </span>
-            @if ($activeFilterCount > 0)
-                <flux:badge size="sm" variant="subtle">
-                    {{ __(':count active', ['count' => $activeFilterCount]) }}
-                </flux:badge>
-                <flux:button wire:click="clearFilters" variant="subtle" size="sm" icon="x-mark">
-                    {{ __('Reset') }}
-                </flux:button>
-            @endif
+        <div class="w-full sm:max-w-sm" data-modules-search>
+            <flux:input icon="magnifying-glass" wire:model.live.debounce.300ms="search"
+                placeholder="{{ __('Search activity logs...') }}" aria-label="{{ __('Search activity logs...') }}"
+                role="searchbox" enterkeyhint="search" autocomplete="off" class="w-full" clearable />
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-            <span class="text-[11px] text-zinc-400 dark:text-zinc-500">{{ __('Quick range:') }}</span>
-            <x-modules.segmented :aria-label="__('Quick date range')" :options="$presets" />
+        <div class="flex items-center justify-between md:justify-end gap-3">
+            @if ($activeFilterCount > 0)
+                <flux:button variant="ghost" size="xs" wire:click="clearFilters" icon="x-mark"
+                    class="text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-white transition-colors">
+                    {{ __('Clear Filters') }}
+                    <span
+                        class="inline-flex items-center justify-center px-1.5 py-0.5 ms-1 text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-full">
+                        {{ $activeFilterCount }}
+                    </span>
+                </flux:button>
+            @endif
+
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-zinc-400 dark:text-zinc-500 hidden sm:inline">{{ __('Range:') }}</span>
+                <x-modules.segmented :aria-label="__('Quick date range')" :options="$presets" />
+            </div>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <!-- Bottom Row: Filter Dropdowns & Dates -->
+    <div
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
+        <!-- User Filter -->
         <div class="space-y-1">
-            <label for="filter-user" class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                {{ __('User') }}
-            </label>
-            <flux:select wire:model.live="filterUser" id="filter-user" size="sm">
-                <option value="">{{ __('All users') }}</option>
+            <flux:select wire:model.live="filterUser" placeholder="{{ __('All users') }}" class="w-full">
+                <flux:select.option value="">{{ __('All users') }}</flux:select.option>
                 @foreach ($users as $user)
-                    <option value="{{ $user->id }}">{{ $user->name }}</option>
+                    <flux:select.option value="{{ $user->id }}">{{ $user->name }}</flux:select.option>
                 @endforeach
             </flux:select>
         </div>
 
+        <!-- Model Filter -->
         <div class="space-y-1">
-            <label for="filter-model" class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                {{ __('Model') }}
-            </label>
-            <flux:select wire:model.live="filterModel" id="filter-model" size="sm">
-                <option value="">{{ __('All models') }}</option>
+            <flux:select wire:model.live="filterModel" placeholder="{{ __('All models') }}" class="w-full">
+                <flux:select.option value="">{{ __('All models') }}</flux:select.option>
                 @foreach ($subjectTypes as $subjectType)
-                    <option value="{{ $subjectType }}">{{ class_basename($subjectType) }}</option>
+                    <flux:select.option value="{{ $subjectType }}">{{ class_basename($subjectType) }}
+                    </flux:select.option>
                 @endforeach
             </flux:select>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-2">
-            <div class="space-y-1">
-                <label for="filter-date-from" class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                    {{ __('From') }}
-                </label>
-                <flux:input wire:model.live="filterDateFrom" id="filter-date-from" type="date" size="sm" />
-            </div>
-            <div class="space-y-1">
-                <label for="filter-date-to" class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                    {{ __('To') }}
-                </label>
-                <flux:input wire:model.live="filterDateTo" id="filter-date-to" type="date" size="sm" />
-            </div>
+        <!-- Date From -->
+        <div class="space-y-1">
+            <flux:input wire:model.live="filterDateFrom" type="date" placeholder="{{ __('From date') }}"
+                class="w-full" />
+        </div>
+
+        <!-- Date To -->
+        <div class="space-y-1">
+            <flux:input wire:model.live="filterDateTo" type="date" placeholder="{{ __('To date') }}"
+                class="w-full" />
         </div>
     </div>
 </div>

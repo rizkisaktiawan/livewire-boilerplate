@@ -15,6 +15,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -22,8 +23,6 @@ use Livewire\WithPagination;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-
-use Livewire\Attributes\Title;
 
 #[Title('Users')]
 class Index extends Component
@@ -76,6 +75,48 @@ class Index extends Component
     public ?string $forceDeletingId = null;
 
     public bool $showForceDeleteModal = false;
+
+    public ?string $filterDepartment = null;
+
+    public ?string $filterRole = null;
+
+    public ?string $filterStatus = null;
+
+    public function updated($property, $value): void
+    {
+        if (in_array($property, ['filterDepartment', 'filterRole', 'filterStatus'])) {
+            $this->resetPage();
+            $this->selected = [];
+            $this->selectAll = false;
+        }
+    }
+
+    public function clearFilters(): void
+    {
+        $this->filterDepartment = null;
+        $this->filterRole = null;
+        $this->filterStatus = null;
+        $this->search = '';
+        $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
+    }
+
+    public function getActiveFilterCountProperty(): int
+    {
+        $count = 0;
+        if ($this->filterDepartment) {
+            $count++;
+        }
+        if ($this->filterRole) {
+            $count++;
+        }
+        if ($this->filterStatus !== null && $this->filterStatus !== '') {
+            $count++;
+        }
+
+        return $count;
+    }
 
     public function confirmDelete(string $id): void
     {
@@ -423,15 +464,19 @@ class Index extends Component
             ->when($this->search, fn ($q) => $q->where(function ($sub) use ($escaped) {
                 $sub->where('name', 'like', "%{$escaped}%")
                     ->orWhere('email', 'like', "%{$escaped}%");
-            }));
+            }))
+            ->when($this->filterDepartment, fn ($q) => $q->where('department_id', $this->filterDepartment))
+            ->when($this->filterRole, fn ($q) => $q->whereHas('roles', fn ($r) => $r->where('id', $this->filterRole)))
+            ->when($this->filterStatus !== null && $this->filterStatus !== '', fn ($q) => $q->where('is_active', $this->filterStatus));
 
         $query = $this->applySoftDeleteFilter($query);
         $users = $query->latest()->paginate($this->perPage);
 
         return view('user.index', [
             'users' => $users,
-            'departments' => Department::all(),
-            'roles' => Role::all(),
+            'departments' => Department::orderBy('name')->get(),
+            'roles' => Role::orderBy('name')->get(),
+            'activeFilterCount' => $this->activeFilterCount,
         ]);
     }
 }
