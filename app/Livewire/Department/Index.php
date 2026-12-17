@@ -17,6 +17,9 @@ use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+use Livewire\Attributes\Title;
+
+#[Title('Departments')]
 class Index extends Component
 {
     /** @use WithBulkActionsAndSoftDeletes<Department> */
@@ -33,6 +36,12 @@ class Index extends Component
     public int $perPage = 10;
 
     public bool $showModal = false;
+
+    public bool $showBulkDeleteModal = false;
+
+    public bool $showBulkRestoreModal = false;
+
+    public bool $showBulkForceDeleteModal = false;
 
     public ?string $editingId = null;
 

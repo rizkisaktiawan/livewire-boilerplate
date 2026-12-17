@@ -1,24 +1,27 @@
-<!-- Role Modal -->
-<flux:modal wire:model="showModal" class="w-full max-w-3xl">
-    <div class="space-y-5">
+<flux:modal wire:model="showModal" class="w-full max-w-4xl">
+    <div class="space-y-6">
         <div>
             <flux:heading size="lg">
                 {{ $editingId ? __('Edit Role & Permissions') : __('Add New Role & Permissions') }}
             </flux:heading>
-            <flux:text class="mt-1 text-xs">{{ __('Define role details and select granular module permissions below.') }}
+            <flux:text>
+                {{ __('Define role details and select granular module permissions below.') }}
             </flux:text>
         </div>
 
         <form wire:submit.prevent="save" class="space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <flux:input wire:model="name" label="{{ __('Role Name') }}" required placeholder="e.g. Moderator, Editor"
-                    size="sm" />
+            <flux:field>
+                <flux:label>{{ __('Role Name') }} <x-required /></flux:label>
+                <flux:input wire:model="name" placeholder="{{ __('e.g. Moderator, Editor') }}" />
+                <flux:error name="name" />
+            </flux:field>
 
-                <div class="md:col-span-2">
-                    <flux:textarea wire:model="description" label="{{ __('Description') }}" rows="2"
-                        placeholder="{{ __('Describe the responsibilities of this role...') }}" />
-                </div>
-            </div>
+            <flux:field>
+                <flux:label>{{ __('Description') }}</flux:label>
+                <flux:textarea wire:model="description" rows="3"
+                    placeholder="{{ __('Describe the responsibilities of this role...') }}" />
+                <flux:error name="description" />
+            </flux:field>
 
             <div class="space-y-2.5">
                 <div

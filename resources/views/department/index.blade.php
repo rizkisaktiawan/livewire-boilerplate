@@ -11,23 +11,8 @@
         <x-modules.status-switch :current="$trashedFilter" />
     </x-modules.toolbar>
 
-    <x-modules.bulk-actions :selected="$selected">
-        @if ($trashedFilter === 'only')
-            <flux:button size="sm" variant="primary" wire:click="bulkRestore"
-                class="bg-emerald-600 hover:bg-emerald-500 text-white">
-                {{ __('Restore Selected') }}
-            </flux:button>
-            <flux:button size="sm" variant="danger" wire:click="bulkForceDelete"
-                wire:confirm="{{ __('Permanently delete the selected departments? This cannot be undone.') }}">
-                {{ __('Delete Permanently') }}
-            </flux:button>
-        @else
-            <flux:button size="sm" variant="danger" wire:click="bulkDelete"
-                wire:confirm="{{ __('Move the selected departments to the Trash Bin? You can restore them later.') }}">
-                {{ __('Move to Trash') }}
-            </flux:button>
-        @endif
-    </x-modules.bulk-actions>
+    <x-modules.bulk-action-bar :selected="$selected" :trashed-filter="$trashedFilter" restore-trigger="confirm-department-bulk-restore"
+        force-delete-trigger="confirm-department-bulk-force-delete" delete-trigger="confirm-department-bulk-delete" />
 
     <?php if (!$isTree): ?>
     @include('department.table')
@@ -36,13 +21,7 @@
     <?php endif; ?>
 
     @include('department.modal')
-    <x-confirm-modal name="confirm-department-delete" :title="__('Move department to the Trash Bin?')"
-        :description="__('The department will be moved to the Trash Bin and can be restored later. Departments that still have users or sub-departments cannot be moved to the Trash Bin.')"
-        wireClick="deleteConfirmed" :buttonText="__('Move to Trash')" />
-    <x-confirm-modal name="confirm-department-restore" wireModel="showRestoreModal" :title="__('Restore department?')"
-        :description="__('The department will be restored and appear in the departments list again.')" wireClick="restoreConfirmed"
-        :buttonText="__('Restore')" variant="primary" />
-    <x-confirm-modal name="confirm-department-force-delete" wireModel="showForceDeleteModal" :title="__('Permanently delete department?')"
-        :description="__('This action cannot be undone. The department will be permanently removed; its users will be left without a department and its sub-departments will become top-level.')"
-        wireClick="forceDeleteConfirmed" :buttonText="__('Delete Permanently')" />
+    <x-modules.confirm-modals prefix="department" :resource-singular="__('department')" :resource-plural="__('departments')" delete-action="deleteConfirmed"
+        single-delete-description="__('The department will be moved to the Trash Bin and can be restored later. Departments that still have users or sub-departments cannot be moved to the Trash Bin.')"
+        single-force-delete-description="__('This action cannot be undone. The department will be permanently removed; its users will be left without a department and its sub-departments will become top-level.')" />
 </section>

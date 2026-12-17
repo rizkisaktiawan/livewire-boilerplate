@@ -1,9 +1,10 @@
-<!-- User Modal -->
-<flux:modal wire:model="showModal" class="md:w-lg">
+<flux:modal wire:model="showModal" class="w-full max-w-xl">
     <div class="space-y-6">
         <div>
-            <flux:heading size="lg">{{ $editingId ? __('Edit User') : __('Invite New User') }}</flux:heading>
-            <flux:text class="mt-2">
+            <flux:heading size="lg">
+                {{ $editingId ? __('Edit User') : __('Invite New User') }}
+            </flux:heading>
+            <flux:text>
                 {{ $editingId ? __('Update user details, department, and role.') : __('Invite a new user via email. They will receive a secure link to set their own password.') }}
             </flux:text>
         </div>

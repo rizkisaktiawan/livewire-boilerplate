@@ -1,14 +1,13 @@
-<!-- Department Modal -->
-<flux:modal wire:model="showModal" class="md:w-lg">
+<flux:modal wire:model="showModal" class="w-full max-w-xl">
     <div class="space-y-6">
-        <header class="space-y-1">
+        <div>
             <flux:heading size="lg">
                 {{ $editingId ? __('Edit Department') : __('Add New Department') }}
             </flux:heading>
-            <flux:text class="text-sm">
+            <flux:text>
                 {{ $editingId ? __('Update the department details below.') : __('Define an organizational unit and, optionally, nest it under a parent.') }}
             </flux:text>
-        </header>
+        </div>
 
         <form wire:submit.prevent="save" class="space-y-4">
             <flux:field>
@@ -20,13 +19,15 @@
             <flux:field>
                 <flux:label>{{ __('Parent Department') }}</flux:label>
                 <flux:description>{{ __('Leave empty for a top-level department.') }}</flux:description>
-                <livewire:selects.department-select wire:model="parent_id" name="parent_id" placeholder="{{ __('Search parent department…') }}" />
+                <livewire:selects.department-select wire:model="parent_id" name="parent_id"
+                    placeholder="{{ __('Search parent department…') }}" />
                 <flux:error name="parent_id" />
             </flux:field>
 
             <flux:field>
                 <flux:label>{{ __('Description') }}</flux:label>
-                <flux:textarea wire:model="description" rows="3" placeholder="{{ __('Optional description…') }}" />
+                <flux:textarea wire:model="description" rows="3"
+                    placeholder="{{ __('Optional description…') }}" />
                 <flux:error name="description" />
             </flux:field>
 

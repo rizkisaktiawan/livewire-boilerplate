@@ -13,6 +13,7 @@
         'users.index' => __('Users'),
         'roles.index' => __('Roles'),
         'departments.index' => __('Departments'),
+        'business-units.index' => __('Business Units'),
         'activity-logs' => __('Activity Logs'),
         'files.index' => config('modules.files.enabled') ? __('Files') : null,
         'queue.index' => __('Queue Monitor'),

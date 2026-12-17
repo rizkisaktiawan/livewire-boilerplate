@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('users', Index::class)->middleware('can:view-users')->name('users.index');
     Route::get('roles', App\Livewire\Role\Index::class)->middleware('can:view-roles')->name('roles.index');
     Route::get('departments', App\Livewire\Department\Index::class)->middleware('can:view-departments')->name('departments.index');
+    Route::get('business-units', App\Livewire\BusinessUnit\Index::class)->middleware('can:view-business-units')->name('business-units.index');
     if (config('modules.files.enabled')) {
         Route::livewire('files', App\Modules\Files\Livewire\Index::class)->middleware('can:manage-files')->name('files.index');
     }

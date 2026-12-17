@@ -10,34 +10,18 @@
         <x-modules.status-switch :current="$trashedFilter" />
     </x-modules.toolbar>
 
-    <x-modules.bulk-actions :selected="$selected">
-        @if ($trashedFilter === 'only')
-            <flux:button size="sm" variant="primary" wire:click="bulkRestore"
-                class="bg-emerald-600 hover:bg-emerald-500 text-white">
-                {{ __('Restore Selected') }}
-            </flux:button>
-            <flux:button size="sm" variant="danger" wire:click="bulkForceDelete"
-                wire:confirm="{{ __('Permanently delete the selected roles? This cannot be undone.') }}">
-                {{ __('Delete Permanently') }}
-            </flux:button>
-        @else
-            <flux:button size="sm" variant="danger" wire:click="bulkDelete"
-                wire:confirm="{{ __('Move the selected roles to the Trash Bin? You can restore them later.') }}">
-                {{ __('Move to Trash') }}
-            </flux:button>
-        @endif
-    </x-modules.bulk-actions>
+    <x-modules.bulk-action-bar :selected="$selected" :trashed-filter="$trashedFilter" restore-trigger="confirm-role-bulk-restore"
+        force-delete-trigger="confirm-role-bulk-force-delete" delete-trigger="confirm-role-bulk-delete" />
 
     @include('role.table')
 
     @include('role.modal')
-    <x-confirm-modal name="confirm-role-delete" :title="__('Move role to the Trash Bin?')"
-        :description="__('The role will be moved to the Trash Bin and can be restored later. Roles assigned to users cannot be moved to the Trash Bin.')"
-        wireClick="deleteConfirmed" :buttonText="__('Move to Trash')" />
-    <x-confirm-modal name="confirm-role-restore" wireModel="showRestoreModal" :title="__('Restore role?')"
-        :description="__('The role will be restored and appear in the roles list again.')" wireClick="restoreConfirmed"
-        :buttonText="__('Restore')" variant="primary" />
-    <x-confirm-modal name="confirm-role-force-delete" wireModel="showForceDeleteModal" :title="__('Permanently delete role?')"
-        :description="__('This action cannot be undone. The role will be permanently removed and its permission assignments deleted.')"
-        wireClick="forceDeleteConfirmed" :buttonText="__('Delete Permanently')" />
+    <x-modules.confirm-modals 
+        prefix="role" 
+        :resource-singular="__('role')" 
+        :resource-plural="__('roles')"
+        delete-action="deleteConfirmed"
+        single-delete-description="__('The role will be moved to the Trash Bin and can be restored later. Roles assigned to users cannot be moved to the Trash Bin.')"
+        single-force-delete-description="__('This action cannot be undone. The role will be permanently removed and its permission assignments deleted.')"
+    />
 </section>

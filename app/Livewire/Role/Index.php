@@ -14,6 +14,9 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Spatie\Permission\Models\Permission;
 
+use Livewire\Attributes\Title;
+
+#[Title('Roles')]
 class Index extends Component
 {
     /** @use WithBulkActionsAndSoftDeletes<Role> */
@@ -32,6 +35,12 @@ class Index extends Component
     public ?string $deletingId = null;
 
     public bool $showDeleteModal = false;
+
+    public bool $showBulkDeleteModal = false;
+
+    public bool $showBulkRestoreModal = false;
+
+    public bool $showBulkForceDeleteModal = false;
 
     public ?string $restoringId = null;
 

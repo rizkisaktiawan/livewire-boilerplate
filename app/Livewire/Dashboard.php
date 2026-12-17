@@ -7,11 +7,13 @@ use App\Actions\Reports\BuildDashboardReport;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+#[Title('Dashboard')]
 class Dashboard extends Component
 {
     public string $dateRange = '30';

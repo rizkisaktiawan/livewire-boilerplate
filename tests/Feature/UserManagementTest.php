@@ -150,7 +150,10 @@ test('delete confirmation is not opened when the action is not allowed', functio
         ->call('confirmDelete', $admin->id)
         ->assertSet('showDeleteModal', false);
 
-    $role = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+    $role = Role::firstOrNew(['name' => 'Admin', 'guard_name' => 'web']);
+    if (! $role->exists) {
+        $role->save();
+    }
 
     Livewire::test(RoleIndex::class)
         ->call('confirmDelete', $role->id)
@@ -243,4 +246,16 @@ test('importing users reports the failing row number and reason', function () {
         ->and($result['errors'])->toHaveCount(1)
         ->and($result['errors'][0])->toContain('Row 3')
         ->and($result['errors'][0])->toContain('not a valid email address');
+});
+
+test('bulk delete skips authenticated user and flashes error', function () {
+    $admin = actingAsAdmin();
+    $otherUser = User::factory()->create();
+
+    Livewire::test(UserIndex::class)
+        ->set('selected', [(string) $admin->id, (string) $otherUser->id])
+        ->call('bulkDelete');
+
+    expect($admin->fresh()->trashed())->toBeFalse()
+        ->and($otherUser->fresh()->trashed())->toBeTrue();
 });

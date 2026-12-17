@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(RolePermissionSeeder::class);
+        $this->call(BusinessUnitSeeder::class);
 
         // Demo data must never reach a production database.
         if (app()->isProduction()) {

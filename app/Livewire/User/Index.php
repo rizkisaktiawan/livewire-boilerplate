@@ -23,6 +23,9 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+use Livewire\Attributes\Title;
+
+#[Title('Users')]
 class Index extends Component
 {
     public bool $showBulkDeleteModal = false;
@@ -37,6 +40,7 @@ class Index extends Component
     /** @use WithBulkActionsAndSoftDeletes<User> */
     use WithBulkActionsAndSoftDeletes, WithFileUploads, WithPagination {
         WithBulkActionsAndSoftDeletes::bulkDelete as protected traitBulkDelete;
+        WithBulkActionsAndSoftDeletes::bulkForceDelete as protected traitBulkForceDelete;
     }
 
     public string $search = '';
@@ -381,7 +385,7 @@ class Index extends Component
         // Skip the current account but still delete the rest of the selection.
         if (in_array((string) auth()->id(), $this->selected, true)) {
             $this->selected = array_values(array_diff($this->selected, [(string) auth()->id()]));
-            session()->flash('error', __('Your own account was skipped; it cannot be deleted.'));
+            Flux::toast(variant: 'danger', text: __('Your own account was skipped; it cannot be deleted.'));
         }
 
         if (empty($this->selected)) {
@@ -389,6 +393,26 @@ class Index extends Component
         }
 
         $this->traitBulkDelete();
+    }
+
+    public function bulkForceDelete(): void
+    {
+        abort_unless(Gate::allows('delete-users'), 403);
+        if (empty($this->selected)) {
+            return;
+        }
+
+        // Skip the current account but still permanently delete the rest of the selection.
+        if (in_array((string) auth()->id(), $this->selected, true)) {
+            $this->selected = array_values(array_diff($this->selected, [(string) auth()->id()]));
+            Flux::toast(variant: 'danger', text: __('Your own account was skipped; it cannot be permanently deleted.'));
+        }
+
+        if (empty($this->selected)) {
+            return;
+        }
+
+        $this->traitBulkForceDelete();
     }
 
     public function render(): View

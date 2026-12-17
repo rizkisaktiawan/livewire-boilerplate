@@ -28,6 +28,12 @@ class RolePermissionSeeder extends Seeder
             'edit-departments',
             'delete-departments',
 
+            // Business Units Module
+            'view-business-units',
+            'create-business-units',
+            'edit-business-units',
+            'delete-business-units',
+
             // Roles Module
             'view-roles',
             'create-roles',

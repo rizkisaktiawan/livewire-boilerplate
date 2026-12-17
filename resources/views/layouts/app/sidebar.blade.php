@@ -56,6 +56,12 @@
                             {{ __('Departments') }}
                         </flux:sidebar.item>
                     @endcan
+                    @can('view-business-units')
+                        <flux:sidebar.item icon="building-office-2" :href="route('business-units.index')"
+                            :current="request()->routeIs('business-units.index')" wire:navigate>
+                            {{ __('Business Units') }}
+                        </flux:sidebar.item>
+                    @endcan
                 </flux:sidebar.group>
             @endcanany
         </flux:sidebar.nav>
