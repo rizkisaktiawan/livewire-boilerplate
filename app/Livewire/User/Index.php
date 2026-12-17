@@ -82,6 +82,10 @@ class Index extends Component
 
     public ?string $filterStatus = null;
 
+    /**
+     * @param string $property
+     * @param mixed $value
+     */
     public function updated($property, $value): void
     {
         if (in_array($property, ['filterDepartment', 'filterRole', 'filterStatus'])) {
@@ -102,6 +106,9 @@ class Index extends Component
         $this->selectAll = false;
     }
 
+    /**
+     * @return int
+     */
     public function getActiveFilterCountProperty(): int
     {
         $count = 0;
@@ -476,7 +483,7 @@ class Index extends Component
             'users' => $users,
             'departments' => Department::orderBy('name')->get(),
             'roles' => Role::orderBy('name')->get(),
-            'activeFilterCount' => $this->activeFilterCount,
+            'activeFilterCount' => $this->getActiveFilterCountProperty(),
         ]);
     }
 }

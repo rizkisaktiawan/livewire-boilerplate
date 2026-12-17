@@ -112,6 +112,10 @@ class Index extends Component
         return addcslashes($this->search, '%_\\');
     }
 
+    /**
+     * @param  Builder<BusinessUnit>  $query
+     * @return Builder<BusinessUnit>
+     */
     protected function applySoftDeleteFilter(Builder $query): Builder
     {
         return match ($this->trashedFilter) {
@@ -134,11 +138,17 @@ class Index extends Component
         return $this->applySoftDeleteFilter($query);
     }
 
+    /**
+     * @return Builder<BusinessUnit>
+     */
     public function getFilteredQuery(): Builder
     {
         return $this->getQuery()->orderBy('name');
     }
 
+    /**
+     * @return Builder<BusinessUnit>
+     */
     public function getTrashedModelQuery(): Builder
     {
         return BusinessUnit::onlyTrashed();
@@ -231,6 +241,8 @@ class Index extends Component
             $validated['parentId'] = null;
         }
 
+        $isEditing = $this->editingId !== null;
+
         $action->handle([
             'name' => $validated['name'],
             'code' => $validated['code'] ?: null,
@@ -242,7 +254,7 @@ class Index extends Component
         $this->editingId = null;
         $this->collapsed = [];
 
-        Flux::toast(variant: 'success', text: $this->editingId
+        Flux::toast(variant: 'success', text: $isEditing
             ? __('Business Unit updated successfully.')
             : __('Business Unit saved successfully.'));
     }

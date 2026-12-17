@@ -32,7 +32,7 @@ class BusinessUnitSelect extends Component
         return BusinessUnit::orderBy('name')->get();
     }
 
-    public function render()
+    public function render(): string
     {
         return <<<'BLADE'
             <flux:select wire:model.live="value" name="{{ $name }}" placeholder="{{ $placeholder }}" :disabled="$disabled" searchable clearable>
