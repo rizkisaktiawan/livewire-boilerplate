@@ -25,20 +25,18 @@
         <div class="flex items-center gap-2">
             @if (app()->getLocale() === 'id')
                 <flux:button href="{{ route('locale.switch', 'en') }}" variant="subtle" size="sm" title="Switch to English">
-                    🇮🇩 ID
+                    🇬🇧 EN
                 </flux:button>
             @else
                 <flux:button href="{{ route('locale.switch', 'id') }}" variant="subtle" size="sm" title="Switch to Indonesian">
-                    🇬🇧 EN
+                    🇮🇩 ID
                 </flux:button>
             @endif
 
-            <flux:button x-data="" x-cloak
-                x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" variant="subtle"
-                size="sm" icon="sun" x-show="$flux.appearance === 'dark'" title="Switch to light mode" />
-            <flux:button x-data="" x-cloak
-                x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" variant="subtle"
-                size="sm" icon="moon" x-show="$flux.appearance !== 'dark'" title="Switch to dark mode" />
+            <flux:button x-data x-cloak x-on:click="$flux.dark = ! $flux.dark" variant="subtle"
+                size="sm" icon="sun" x-show="$flux.dark" title="Switch to light mode" />
+            <flux:button x-data x-cloak x-on:click="$flux.dark = ! $flux.dark" variant="subtle"
+                size="sm" icon="moon" x-show="! $flux.dark" title="Switch to dark mode" />
 
             @auth
                 <flux:button href="{{ url('/dashboard') }}" variant="primary" size="sm" icon="home">

@@ -22,6 +22,6 @@
 
     @include('department.modal')
     <x-modules.confirm-modals prefix="department" :resource-singular="__('department')" :resource-plural="__('departments')" delete-action="deleteConfirmed"
-        single-delete-description="__('The department will be moved to the Trash Bin and can be restored later. Departments that still have users or sub-departments cannot be moved to the Trash Bin.')"
-        single-force-delete-description="__('This action cannot be undone. The department will be permanently removed; its users will be left without a department and its sub-departments will become top-level.')" />
+        :single-delete-description="__('The department will be moved to the Trash Bin and can be restored later. Departments that still have users or sub-departments cannot be moved to the Trash Bin.')"
+        :single-force-delete-description="__('This action cannot be undone. The department will be permanently removed; its users will be left without a department and its sub-departments will become top-level.')" />
 </section>

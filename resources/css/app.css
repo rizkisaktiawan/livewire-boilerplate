@@ -164,6 +164,14 @@
     ::file-selector-button {
         border-color: var(--color-gray-200, currentColor);
     }
+
+    /* Tailwind v4 preflight resets buttons to cursor: default. Restore the
+       pointer affordance on interactive controls; disabled stays default. */
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    summary {
+        cursor: pointer;
+    }
 }
 
 /* Custom Modal Backdrop Styling */

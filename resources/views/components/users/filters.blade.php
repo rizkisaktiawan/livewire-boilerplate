@@ -1,6 +1,4 @@
 @props([
-    'departments' => [],
-    'roles' => [],
     'activeFilterCount' => 0,
     'trashedFilter' => '',
 ])
@@ -35,22 +33,14 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/60">
         <!-- Department Filter -->
         <div>
-            <flux:select wire:model.live="filterDepartment" placeholder="{{ __('All departments') }}" class="w-full">
-                <flux:select.option value="">{{ __('All departments') }}</flux:select.option>
-                @foreach ($departments as $dept)
-                    <flux:select.option value="{{ $dept->id }}">{{ $dept->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
+            <livewire:selects.department-filter-select wire:model.live="filterDepartment" name="filterDepartment"
+                placeholder="{{ __('All departments') }}" />
         </div>
 
         <!-- Role Filter -->
         <div>
-            <flux:select wire:model.live="filterRole" placeholder="{{ __('All roles') }}" class="w-full">
-                <flux:select.option value="">{{ __('All roles') }}</flux:select.option>
-                @foreach ($roles as $role)
-                    <flux:select.option value="{{ $role->id }}">{{ $role->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
+            <livewire:selects.role-filter-select wire:model.live="filterRole" name="filterRole"
+                placeholder="{{ __('All roles') }}" />
         </div>
 
         <!-- Status Filter -->

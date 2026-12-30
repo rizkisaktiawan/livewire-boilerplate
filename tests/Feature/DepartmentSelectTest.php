@@ -59,3 +59,10 @@ it('offers a remove button so a single selection can be cleared', function () {
 
     expect($component->get('is_remove_button'))->toBeTrue();
 });
+
+it('disables the control with a placeholder when no departments exist yet', function () {
+    $component = Livewire::test(DepartmentSelect::class, ['name' => 'parent_id']);
+
+    expect($component->get('disabled'))->toBeTrue()
+        ->and($component->get('placeholder'))->toBe('No departments available.');
+});

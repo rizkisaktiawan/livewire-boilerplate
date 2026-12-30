@@ -1,4 +1,4 @@
-<flux:modal wire:model="showModal" class="w-full max-w-xl">
+<flux:modal wire:model="showModal" class="w-full max-w-2xl">
     <div class="space-y-6">
         <div>
             <flux:heading size="lg">
@@ -9,54 +9,60 @@
             </flux:text>
         </div>
 
-        <form wire:submit.prevent="save" class="space-y-4">
-            <flux:field>
-                <flux:label>{{ __('Name') }} <x-required /></flux:label>
-                <flux:input wire:model="name" placeholder="{{ __('e.g. John Doe') }}" />
-                <flux:error name="name" />
-            </flux:field>
+        <form wire:submit.prevent="save" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <flux:field>
+                    <flux:label>{{ __('Name') }} <x-required /></flux:label>
+                    <flux:input wire:model="name" placeholder="{{ __('e.g. John Doe') }}" />
+                    <flux:error name="name" />
+                </flux:field>
 
-            <flux:field>
-                <flux:label>{{ __('Email Address') }} <x-required /></flux:label>
-                <flux:input wire:model="email" type="email" placeholder="{{ __('e.g. john@example.com') }}" />
-                <flux:error name="email" />
-            </flux:field>
+                <flux:field>
+                    <flux:label>{{ __('Email Address') }} <x-required /></flux:label>
+                    <flux:input wire:model="email" type="email" placeholder="{{ __('e.g. john@example.com') }}" />
+                    <flux:error name="email" />
+                </flux:field>
+            </div>
 
             @unless ($editingId)
-                <div
-                    class="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 text-xs text-zinc-600 dark:text-zinc-400 flex items-start gap-2">
-                    <flux:icon icon="information-circle" class="size-4 shrink-0 text-zinc-500 mt-0.5" />
-                    <p>{{ __('An invitation email containing a secure password setup link will be automatically dispatched to this email address upon saving.') }}
-                    </p>
-                </div>
+                <flux:callout variant="secondary" icon="information-circle">
+                    {{ __('An invitation email containing a secure password setup link will be automatically dispatched to this email address upon saving.') }}
+                </flux:callout>
             @endunless
 
-            <flux:field>
-                <flux:label>{{ __('Department') }}</flux:label>
-                <flux:select wire:model="department_id" placeholder="{{ __('Select Department') }}">
-                    <flux:select.option value="">{{ __('None') }}</flux:select.option>
-                    @foreach ($departments as $dept)
-                        <flux:select.option value="{{ $dept->id }}">{{ $dept->name }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-                <flux:error name="department_id" />
-            </flux:field>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <flux:field>
+                    <flux:label>{{ __('Business Unit') }}</flux:label>
+                    <livewire:selects.business-unit-select wire:model="business_unit_id" name="business_unit_id"
+                        placeholder="{{ __('Search business unit…') }}" />
+                    <flux:error name="business_unit_id" />
+                </flux:field>
 
-            <flux:switch wire:model="is_active" :label="__('Active')"
-                :description="__('Inactive users cannot sign in.')" />
+                <flux:field>
+                    <flux:label>{{ __('Department') }}</flux:label>
+                    <livewire:selects.department-filter-select wire:model="department_id" name="department_id"
+                        placeholder="{{ __('Search department…') }}" />
+                    <flux:error name="department_id" />
+                </flux:field>
+            </div>
 
-            <flux:field>
-                <flux:label>{{ __('Role') }}</flux:label>
-                <flux:select wire:model="role_id" placeholder="{{ __('Select Role') }}">
-                    <flux:select.option value="">{{ __('None') }}</flux:select.option>
-                    @foreach ($roles as $role)
-                        <flux:select.option value="{{ $role->id }}">{{ $role->name }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-                <flux:error name="role_id" />
-            </flux:field>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <flux:field>
+                    <flux:label>{{ __('Role') }}</flux:label>
+                    <livewire:selects.role-filter-select wire:model="role_id" name="role_id"
+                        placeholder="{{ __('Search role…') }}" />
+                    <flux:error name="role_id" />
+                </flux:field>
 
-            <div class="flex pt-2">
+                <div class="sm:pt-7">
+                    <flux:switch wire:model="is_active" :label="__('Active')"
+                        :description="__('Inactive users cannot sign in.')" />
+                </div>
+            </div>
+
+            <flux:separator variant="subtle" />
+
+            <div class="flex">
                 <flux:spacer />
                 <div class="flex gap-2">
                     <flux:modal.close>
@@ -72,7 +78,7 @@
 </flux:modal>
 
 <!-- Import Modal -->
-<flux:modal wire:model="showImportModal" class="w-full max-w-4xl">
+<flux:modal wire:model="showImportModal" class="w-full max-w-xl">
     <div class="space-y-6">
         <div>
             <flux:heading size="lg">{{ __('Import Users from CSV') }}</flux:heading>

@@ -16,7 +16,7 @@ class SaveUser
     /**
      * Create or update a user, sync their role and write the audit entry.
      *
-     * @param  array{name: string, email: string, department_id: string|null, role_id: string|null}  $data
+     * @param  array{name: string, email: string, department_id: string|null, business_unit_id: string|null, role_id: string|null}  $data
      */
     public function handle(array $data, ?string $editingId = null, ?bool $isActive = true): User
     {
@@ -30,6 +30,7 @@ class SaveUser
                     'name' => $data['name'],
                     'email' => $data['email'],
                     'department_id' => $data['department_id'],
+                    'business_unit_id' => $data['business_unit_id'] ?? null,
                     'is_active' => $isActive,
                 ];
 
@@ -48,6 +49,7 @@ class SaveUser
                     'email' => $data['email'],
                     'password' => Hash::make(Str::random(32)),
                     'department_id' => $data['department_id'],
+                    'business_unit_id' => $data['business_unit_id'] ?? null,
                     'is_active' => $isActive,
                     'email_verified_at' => null,
                 ]);

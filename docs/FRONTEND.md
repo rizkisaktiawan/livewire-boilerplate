@@ -6,7 +6,7 @@
 - **UI component library**: Livewire Flux (`livewire/flux`) — see [fluxui.dev](https://fluxui.dev).
 - **Styling**: Tailwind CSS v4 (`tailwindcss`, `@tailwindcss/vite`).
 - **Build tool**: Vite Plus (`vite-plus`) driven by Bun.
-- **Selects**: `rishadblack/wire-tomselect` for searchable department selects.
+- **Selects**: `rishadblack/wire-tomselect` for searchable selects (user filters and modal, parent pickers).
 - **Passkeys**: `@laravel/passkeys` for WebAuthn registration and login.
 
 ## 2. Component Hierarchy & Layouts

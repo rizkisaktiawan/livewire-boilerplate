@@ -2,44 +2,52 @@
 
 namespace App\Livewire\Selects;
 
+use App\Livewire\Concerns\HandlesEmptySelectOptions;
 use App\Models\BusinessUnit;
-use Illuminate\Support\Collection;
-use Livewire\Component;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Rishadblack\WireTomselect\SearchComponent;
 
-class BusinessUnitSelect extends Component
+class BusinessUnitSelect extends SearchComponent
 {
-    public ?string $value = null;
+    use HandlesEmptySelectOptions;
 
-    public string $name = 'business_unit_id';
-
-    public string $placeholder = '';
-
-    public bool $disabled = false;
-
-    public function mount(?string $value = null, string $name = 'business_unit_id', string $placeholder = '', bool $disabled = false): void
+    /**
+     * @return Builder<BusinessUnit>
+     */
+    public function builder(): Builder
     {
-        $this->value = $value;
-        $this->name = $name;
-        $this->placeholder = $placeholder ?: __('Search business unit…');
-        $this->disabled = $disabled;
+        return BusinessUnit::query();
     }
 
     /**
-     * @return Collection<int, BusinessUnit>
+     * @param  Collection<int, Model>  $collection
+     * @return array<int, array{id: mixed, name: mixed}>
      */
-    public function getBusinessUnitsProperty(): Collection
+    public function map(Collection $collection): array
     {
-        return BusinessUnit::orderBy('name')->get();
+        return $collection->map(function (Model $unit): array {
+            $name = (string) $unit->getAttribute('name');
+            $code = (string) $unit->getAttribute('code');
+
+            return [
+                'id' => $unit->getKey(),
+                'name' => $code !== '' ? "{$name} ({$code})" : $name,
+            ];
+        })->values()->all();
     }
 
-    public function render(): string
+    public function configure(): void
     {
-        return <<<'BLADE'
-            <flux:select wire:model.live="value" name="{{ $name }}" placeholder="{{ $placeholder }}" :disabled="$disabled" searchable clearable>
-                @foreach ($this->businessUnits as $bu)
-                    <flux:select.option value="{{ $bu->id }}">{{ $bu->name }} @if($bu->code) ({{ $bu->code }}) @endif</flux:select.option>
-                @endforeach
-            </flux:select>
-        BLADE;
+        $this->isSearchable();
+        $this->setSearchField(['name', 'code']);
+        $this->setMaxOptions(50);
+        $this->showRemoveButton();
+    }
+
+    protected function emptyMessage(): string
+    {
+        return 'No business units available.';
     }
 }

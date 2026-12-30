@@ -18,11 +18,11 @@
 
         @if (app()->getLocale() === 'id')
             <flux:button href="{{ route('locale.switch', 'en') }}" variant="outline" size="sm" title="Switch to English">
-                🇮🇩 ID
+                🇬🇧 EN
             </flux:button>
         @else
             <flux:button href="{{ route('locale.switch', 'id') }}" variant="outline" size="sm" title="Switch to Indonesian">
-                🇬🇧 EN
+                🇮🇩 ID
             </flux:button>
         @endif
 

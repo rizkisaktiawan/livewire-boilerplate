@@ -4,6 +4,7 @@ use App\Actions\Users\ImportUsers;
 use App\Livewire\Department\Index as DepartmentIndex;
 use App\Livewire\Role\Index as RoleIndex;
 use App\Livewire\User\Index as UserIndex;
+use App\Models\BusinessUnit;
 use App\Models\Department;
 use App\Models\Permission;
 use App\Models\Role;
@@ -115,6 +116,57 @@ test('user component can manage users', function () {
         ->call('save');
 
     expect(User::where('email', 'john@example.com')->exists())->toBeTrue();
+});
+
+test('user component can assign a business unit when inviting and editing', function () {
+    actingAsAdmin();
+
+    $unit = BusinessUnit::factory()->create();
+    $otherUnit = BusinessUnit::factory()->create();
+
+    Livewire::test(UserIndex::class)
+        ->set('name', 'Jane Doe')
+        ->set('email', 'jane@example.com')
+        ->set('business_unit_id', $unit->id)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = User::where('email', 'jane@example.com')->firstOrFail();
+    expect($user->business_unit_id)->toBe($unit->id);
+
+    Livewire::test(UserIndex::class)
+        ->call('openModal', $user->id)
+        ->assertSee('Business Unit')
+        ->assertSet('business_unit_id', $unit->id)
+        ->set('business_unit_id', $otherUnit->id)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($user->fresh()->business_unit_id)->toBe($otherUnit->id);
+});
+
+test('user component can clear the business unit', function () {
+    actingAsAdmin();
+
+    $unit = BusinessUnit::factory()->create();
+    $user = User::factory()->create(['business_unit_id' => $unit->id]);
+
+    Livewire::test(UserIndex::class)
+        ->call('openModal', $user->id)
+        ->set('business_unit_id', '')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($user->fresh()->business_unit_id)->toBeNull();
+});
+
+test('delete confirmation modal shows the user-specific description', function () {
+    actingAsAdmin();
+
+    Livewire::test(UserIndex::class)
+        ->assertSee('This user will be moved to the Trash Bin and can be restored later.')
+        ->assertDontSee('The role will be moved to the Trash Bin')
+        ->assertDontSee("__('");
 });
 
 test('users table shows account status and email verification', function () {

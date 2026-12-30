@@ -33,8 +33,10 @@ class ApplySettings
             date_default_timezone_set($settings['timezone']);
         }
 
-        if (filled($settings['locale'] ?? null)) {
-            app()->setLocale($settings['locale']);
+        $locale = session('locale') ?? $settings['locale'] ?? null;
+
+        if (filled($locale)) {
+            app()->setLocale($locale);
         }
 
         return $next($request);

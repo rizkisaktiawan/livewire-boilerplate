@@ -15,12 +15,12 @@
                 @if (app()->getLocale() === 'id')
                     <flux:button href="{{ route('locale.switch', 'en') }}" variant="subtle" size="sm"
                         title="Switch to English">
-                        🇮🇩
+                        🇬🇧
                     </flux:button>
                 @else
                     <flux:button href="{{ route('locale.switch', 'id') }}" variant="subtle" size="sm"
                         title="Switch to Indonesian">
-                        🇬🇧
+                        🇮🇩
                     </flux:button>
                 @endif
                 <livewire:notifications-menu />
@@ -36,8 +36,9 @@
                 {{ __('Dashboard') }}
             </flux:sidebar.item>
 
-            @canany(['view-users', 'view-roles', 'view-departments'])
-                <flux:sidebar.group expandable heading="{{ __('Master Data') }}" class="grid">
+            @canany(['view-users', 'view-roles', 'view-departments', 'view-business-units'])
+                <flux:sidebar.group expandable heading="{{ __('Master Data') }}" class="grid"
+                    :expanded="request()->routeIs('users.index', 'roles.index', 'departments.index', 'business-units.index')">
                     @can('view-users')
                         <flux:sidebar.item icon="users" :href="route('users.index')"
                             :current="request()->routeIs('users.index')" wire:navigate>
@@ -131,8 +132,7 @@
                     <flux:field variant="inline" class="cursor-pointer">
                         <flux:label class="text-xs text-zinc-700 dark:text-zinc-300 select-none">{{ __('Dark Mode') }}
                         </flux:label>
-                        <flux:switch x-bind:checked="$flux.appearance === 'dark'"
-                            x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" />
+                        <flux:switch x-data x-model="$flux.dark" />
                     </flux:field>
                 </div>
 

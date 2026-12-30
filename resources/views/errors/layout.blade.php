@@ -1,10 +1,27 @@
 @php
     try {
-        $locale = session('locale') ?: \App\Models\Setting::get('locale') ?: config('app.locale');
+        $settings = \App\Models\Setting::values();
+    } catch (\Throwable $e) {
+        $settings = [];
+    }
+
+    try {
+        $locale = session('locale') ?: ($settings['locale'] ?? null) ?: config('app.locale');
         app()->setLocale($locale);
     } catch (\Throwable $e) {
         // Fallback
     }
+
+    $appName = filled($settings['app_name'] ?? null) ? $settings['app_name'] : config('app.name', 'Laravel');
+    config(['app.name' => $appName]);
+
+    if (filled($settings['logo_path'] ?? null)) {
+        config(['app.logo_path' => $settings['logo_path']]);
+    }
+
+    $companyName = $settings['company_name'] ?? null;
+    $companyEmail = $settings['company_email'] ?? null;
+    $companyAddress = $settings['company_address'] ?? null;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
@@ -12,7 +29,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $title ?? __('Error') }} — {{ config('app.name', 'Laravel') }}</title>
+    <title>{{ $title ?? __('Error') }} — {{ $appName }}</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @php($cspNonce = \Illuminate\Support\Facades\Vite::cspNonce())
@@ -43,11 +60,7 @@
 
     <!-- Top Bar with Logo -->
     <div class="relative z-20 max-w-xl w-full mx-auto flex justify-start items-center">
-        <a href="{{ url('/') }}" class="inline-flex items-center gap-2 group">
-            <x-app-logo class="w-8 h-8 transition-transform group-hover:scale-105" />
-            <span
-                class="font-bold text-sm tracking-tight text-zinc-900 dark:text-white">{{ config('app.name', 'Laravel') }}</span>
-        </a>
+        <x-app-logo href="{{ url('/') }}" class="transition-transform group-hover:scale-105" />
     </div>
 
     <!-- Foreground Content Card -->
@@ -70,8 +83,13 @@
     </div>
 
     <!-- Footer -->
-    <div class="relative z-20 max-w-xl w-full mx-auto text-center text-xs text-zinc-400 dark:text-zinc-600">
-        &copy; {{ date('Y') }} {{ config('app.name', 'Laravel') }}. {{ __('All rights reserved.') }}
+    <div class="relative z-20 max-w-xl w-full mx-auto text-center text-xs text-zinc-400 dark:text-zinc-600 space-y-1">
+        <div>&copy; {{ date('Y') }} {{ filled($companyName) ? $companyName : $appName }}. {{ __('All rights reserved.') }}</div>
+        @if (filled($companyAddress) || filled($companyEmail))
+            <div class="text-[11px]">
+                {{ collect([$companyAddress, $companyEmail])->filter()->implode(' · ') }}
+            </div>
+        @endif
     </div>
 
     @fluxScripts

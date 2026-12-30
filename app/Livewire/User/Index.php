@@ -7,7 +7,6 @@ use App\Actions\Users\ImportUsers;
 use App\Actions\Users\SaveUser;
 use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
 use App\Models\ActivityLog;
-use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
 use Flux\Flux;
@@ -59,6 +58,8 @@ class Index extends Component
     public string $email = '';
 
     public ?string $department_id = null;
+
+    public ?string $business_unit_id = null;
 
     public ?string $role_id = null;
 
@@ -268,6 +269,7 @@ class Index extends Component
                 $this->name = $user->name;
                 $this->email = $user->email;
                 $this->department_id = $user->department_id;
+                $this->business_unit_id = $user->business_unit_id;
                 $this->is_active = $user->is_active;
 
                 $role = $user->roles->first();
@@ -277,6 +279,7 @@ class Index extends Component
             $this->name = '';
             $this->email = '';
             $this->department_id = null;
+            $this->business_unit_id = null;
             $this->role_id = null;
             $this->is_active = true;
         }
@@ -397,6 +400,7 @@ class Index extends Component
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$this->editingId],
             'department_id' => ['nullable', 'exists:departments,id'],
+            'business_unit_id' => ['nullable', 'exists:business_units,id'],
             'role_id' => ['nullable', 'exists:roles,id'],
         ];
 
@@ -405,6 +409,9 @@ class Index extends Component
         // Convert empty string to null for foreign keys (Livewire sends empty string for blank selects)
         if ($validated['department_id'] === '') {
             $validated['department_id'] = null;
+        }
+        if ($validated['business_unit_id'] === '') {
+            $validated['business_unit_id'] = null;
         }
         if ($validated['role_id'] === '') {
             $validated['role_id'] = null;
@@ -478,8 +485,6 @@ class Index extends Component
 
         return view('user.index', [
             'users' => $users,
-            'departments' => Department::orderBy('name')->get(),
-            'roles' => Role::orderBy('name')->get(),
             'activeFilterCount' => $this->getActiveFilterCountProperty(),
         ]);
     }

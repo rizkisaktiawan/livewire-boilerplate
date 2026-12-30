@@ -241,6 +241,7 @@
     "No activity logs found for this period.": "No activity logs found for this period.",
     "No activity logs found.": "Tidak ada riwayat aktivitas yang ditemukan.",
     "No activity logs match the current filters.": "Tidak ada riwayat aktivitas yang cocok dengan filter saat ini.",
+    "No business units available.": "Tidak ada unit bisnis yang tersedia.",
     "No department data available.": "Tidak ada data departemen yang tersedia.",
     "No departments available.": "Tidak ada departemen yang tersedia.",
     "No departments found.": "Tidak ada departemen yang ditemukan.",
@@ -255,6 +256,7 @@
     "No registration data available for this period.": "Tidak ada data pendaftaran yang tersedia untuk periode ini.",
     "No reinventing the wheel. The boilerplate combines the best Laravel ecosystem packages so you can focus on business logic instead of infrastructure.": "Tanpa perlu merancang ulang dari awal. Boilerplate ini memadukan package ekosistem Laravel terbaik agar Anda dapat fokus pada logika bisnis alih-alih infrastruktur.",
     "No results found": "No results found",
+    "No roles available.": "Tidak ada peran yang tersedia.",
     "No roles found.": "Tidak ada peran yang ditemukan.",
     "No users found.": "Tidak ada pengguna yang ditemukan.",
     "None": "Tidak Ada",
@@ -536,5 +538,7 @@
     "Import Errors (:count):": "Kesalahan Impor (:count):",
     "Permanently delete \":name\"? This cannot be undone.": "Hapus permanen \":name\"? Tindakan ini tidak dapat dibatalkan.",
     "Unable to store the uploaded file.": "Tidak dapat menyimpan berkas yang diunggah.",
-    "Sorry, you are not authorized to access this page.": "Maaf, Anda tidak memiliki izin untuk mengakses halaman ini."
+    "Sorry, you are not authorized to access this page.": "Maaf, Anda tidak memiliki izin untuk mengakses halaman ini.",
+    "Business Unit": "Unit Bisnis",
+    "Select Business Unit": "Pilih Unit Bisnis"
 }

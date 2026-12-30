@@ -33,8 +33,7 @@
             <flux:field variant="inline" class="cursor-pointer flex items-center justify-between">
                 <flux:label class="text-xs font-medium text-zinc-700 dark:text-zinc-300 select-none">
                     {{ __('Dark Mode') }}</flux:label>
-                <flux:switch x-bind:checked="$flux.appearance === 'dark'"
-                    x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" />
+                <flux:switch x-data x-model="$flux.dark" />
             </flux:field>
         </div>
 
