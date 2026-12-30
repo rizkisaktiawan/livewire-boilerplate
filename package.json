@@ -10,12 +10,12 @@
         "@laravel/passkeys": "^0.2.0",
         "@tailwindcss/vite": "^4.3.5",
         "concurrently": "^10.1.0",
-        "laravel-vite-plugin": "^3.2.1",
+        "laravel-vite-plugin": "^3.2.2",
         "tailwindcss": "^4.3.5",
         "tom-select": "^2.7.0"
     },
     "optionalDependencies": {
-        "@laravel/multiplex": "^0.4.5",
+        "@laravel/multiplex": "^0.4.6",
         "@rollup/rollup-linux-x64-gnu": "4.9.5",
         "@tailwindcss/oxide-linux-x64-gnu": "^4.3.5",
         "lightningcss-linux-x64-gnu": "^1.33.0"
