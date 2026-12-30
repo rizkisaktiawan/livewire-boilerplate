@@ -1,0 +1,17 @@
+{
+    "_hash": "4f6928c7d20ad373ab75ac40d45ec3cae0803dc4679d5551e3247dab4a36ff03",
+    "patches": {
+        "livewire/blaze": [
+            {
+                "package": "livewire/blaze",
+                "description": "Reset memoized compiled paths while folding (Laravel 13.50+ Compiler::$compiledPaths)",
+                "url": "patches/livewire-blaze-reset-compiled-paths.patch",
+                "sha256": "a85f9d360ce7a4deb8158487527afd3de0f343df74093549c881187eb3abfffc",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ]
+    }
+}

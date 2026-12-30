@@ -1,0 +1,21 @@
+--- a/src/BladeRenderer.php
++++ b/src/BladeRenderer.php
+@@ -64,6 +64,7 @@
+ 
+         $restoreCompiler = $this->freezeObjectProperties($this->blade, [
+             'cachePath' => $temporaryCachePath,
++            'compiledPaths' => [],
+             'rawBlocks' => [],
+             'footer' => [],
+             'prepareStringsForCompilationUsing' => [
+@@ -176,6 +177,10 @@
+         foreach ($properties as $key => $value) {
+             $name = is_numeric($key) ? $value : $key;
+ 
++            if (! $reflection->hasProperty($name)) {
++                continue;
++            }
++
+             $property = $reflection->getProperty($name);
+ 
+             $currentValue = $property->getValue(is_object($object) ? $object : null);

@@ -27,6 +27,7 @@
         "spatie/laravel-permission": "8.5.2"
     },
     "require-dev": {
+        "cweagans/composer-patches": "^2.0",
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.9",
         "laravel/boost": "^2.10",
@@ -114,6 +115,11 @@
             "installer": {
                 "post-create-project": []
             }
+        },
+        "patches": {
+            "livewire/blaze": {
+                "Reset memoized compiled paths while folding (Laravel 13.50+ Compiler::$compiledPaths)": "patches/livewire-blaze-reset-compiled-paths.patch"
+            }
         }
     },
     "config": {
@@ -122,7 +128,8 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true
+            "php-http/discovery": true,
+            "cweagans/composer-patches": true
         }
     },
     "minimum-stability": "stable",
