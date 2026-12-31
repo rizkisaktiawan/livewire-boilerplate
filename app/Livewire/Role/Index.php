@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Spatie\Permission\Models\Permission as SpatiePermission;
 
 #[Title('Roles')]
 class Index extends Component
@@ -414,7 +415,9 @@ class Index extends Component
     /**
      * Build a module x action matrix for the read-only role detail table.
      *
-     * @param  Collection<int, Permission>  $permissions
+     * @template TPermission of SpatiePermission
+     *
+     * @param  Collection<int, TPermission>  $permissions
      * @return array{actions: array<int, string>, modules: array<string, array<int, string>>}
      */
     private function buildPermissionMatrix(Collection $permissions): array
@@ -452,12 +455,14 @@ class Index extends Component
     /**
      * Group permissions by module name derived from the permission name (action-module).
      *
-     * @param  Collection<int, Permission>  $permissions
-     * @return Collection<string, Collection<int, Permission>>
+     * @template TPermission of SpatiePermission
+     *
+     * @param  Collection<int, TPermission>  $permissions
+     * @return Collection<string, Collection<int, TPermission>>
      */
     private function groupPermissionsByModule(Collection $permissions): Collection
     {
-        return $permissions->groupBy(function (Permission $permission): string {
+        return $permissions->groupBy(function (SpatiePermission $permission): string {
             $parts = explode('-', $permission->name);
             array_shift($parts);
 
