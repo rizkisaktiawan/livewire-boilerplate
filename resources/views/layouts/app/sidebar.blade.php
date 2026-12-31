@@ -36,6 +36,11 @@
                 {{ __('Dashboard') }}
             </flux:sidebar.item>
 
+            <flux:sidebar.item icon="globe-alt" :href="route('home')" :current="request()->routeIs('home')"
+                wire:navigate>
+                {{ __('Landing Page') }}
+            </flux:sidebar.item>
+
             @canany(['view-users', 'view-roles', 'view-departments', 'view-business-units'])
                 <flux:sidebar.group expandable heading="{{ __('Master Data') }}" class="grid"
                     :expanded="request()->routeIs('users.index', 'roles.index', 'departments.index', 'business-units.index')">

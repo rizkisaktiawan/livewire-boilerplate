@@ -71,6 +71,13 @@ class GlobalSearch extends Component
                 'can' => true,
             ],
             [
+                'title' => __('Landing Page'),
+                'subtitle' => __('Public landing page'),
+                'url' => route('home'),
+                'icon' => 'globe-alt',
+                'can' => true,
+            ],
+            [
                 'title' => __('Users Management'),
                 'subtitle' => __('Manage system users and access'),
                 'url' => route('users.index'),

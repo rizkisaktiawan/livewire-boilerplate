@@ -14,7 +14,7 @@ test('global search component returns results', function () {
 
     Livewire::test(GlobalSearch::class)
         ->set('query', 'Searchable')
-        ->assertSee('Searchable User Test');
+        ->assertSeeText('Searchable User Test');
 });
 
 test('global search can search modules and pages', function () {
