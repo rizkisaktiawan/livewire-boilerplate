@@ -51,7 +51,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logAll()
+            ->logOnly(['name', 'email', 'department_id', 'business_unit_id', 'is_active', 'email_verified_at'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->setDescriptionForEvent(fn (string $eventName) => "User model has been {$eventName}");

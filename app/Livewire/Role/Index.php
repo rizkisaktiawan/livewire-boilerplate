@@ -2,18 +2,19 @@
 
 namespace App\Livewire\Role;
 
+use App\Actions\ActivityLog\RecordActivity;
 use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
-use App\Models\ActivityLog;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Spatie\Permission\Models\Permission;
 
 #[Title('Roles')]
 class Index extends Component
@@ -30,6 +31,10 @@ class Index extends Component
     public bool $showModal = false;
 
     public ?string $editingId = null;
+
+    public bool $showViewModal = false;
+
+    public ?string $viewingId = null;
 
     public ?string $deletingId = null;
 
@@ -150,6 +155,29 @@ class Index extends Component
         $this->selectAll = false;
     }
 
+    public function openViewModal(string $id): void
+    {
+        abort_unless(Gate::allows('view-roles'), 403);
+
+        $role = Role::withTrashed()->with('permissions')->find($id);
+
+        if (! $role) {
+            Flux::toast(variant: 'danger', text: __('Role not found.'));
+
+            return;
+        }
+
+        $this->viewingId = $id;
+        $this->showViewModal = true;
+    }
+
+    public function updatedShowViewModal(bool $value): void
+    {
+        if (! $value) {
+            $this->viewingId = null;
+        }
+    }
+
     public function openModal(?string $id = null): void
     {
         $this->authorize($id ? 'update' : 'create', $id ? Role::withTrashed()->findOrFail($id) : Role::class);
@@ -207,18 +235,14 @@ class Index extends Component
                 return;
             }
 
+            $previousPermissions = $role->getPermissionNames()->all();
+
             $role->update([
                 'name' => $validated['name'],
                 'description' => $validated['description'],
             ]);
             $role->syncPermissions($this->selectedPermissions);
-            ActivityLog::create([
-                'causer_type' => User::class,
-                'causer_id' => auth()->id(),
-                'action' => 'UPDATE_ROLE',
-                'description' => 'Updated role: '.$role->name,
-                'ip_address' => request()->ip(),
-            ]);
+            $this->recordPermissionChanges($role, $previousPermissions);
         } else {
             // Require at least one permission for new roles
             if (empty($this->selectedPermissions)) {
@@ -227,19 +251,13 @@ class Index extends Component
                 return;
             }
 
-            $role = Role::create([
+            $role = Role::query()->create([
                 'name' => $validated['name'],
                 'guard_name' => 'web',
                 'description' => $validated['description'],
             ]);
             $role->syncPermissions($this->selectedPermissions);
-            ActivityLog::create([
-                'causer_type' => User::class,
-                'causer_id' => auth()->id(),
-                'action' => 'CREATE_ROLE',
-                'description' => 'Created role: '.$role->name,
-                'ip_address' => request()->ip(),
-            ]);
+            $this->recordPermissionChanges($role, []);
         }
 
         $this->showModal = false;
@@ -306,13 +324,6 @@ class Index extends Component
                 Flux::toast(variant: 'danger', text: __('Cannot delete role because it is assigned to users.'));
             } else {
                 $role->delete();
-                ActivityLog::create([
-                    'causer_type' => User::class,
-                    'causer_id' => auth()->id(),
-                    'action' => 'DELETE_ROLE',
-                    'description' => 'Deleted role: '.$role->name,
-                    'ip_address' => request()->ip(),
-                ]);
                 Flux::toast(variant: 'success', text: __('Role moved to the Trash Bin.'));
             }
         }
@@ -350,6 +361,29 @@ class Index extends Component
         $this->traitBulkDelete();
     }
 
+    /**
+     * @param  array<int, string>  $previousPermissions
+     */
+    private function recordPermissionChanges(Role $role, array $previousPermissions): void
+    {
+        $role->unsetRelation('permissions');
+        $newPermissions = $role->getPermissionNames()->all();
+
+        $added = array_values(array_diff($newPermissions, $previousPermissions));
+        $removed = array_values(array_diff($previousPermissions, $newPermissions));
+
+        if ($added === [] && $removed === []) {
+            return;
+        }
+
+        app(RecordActivity::class)->handle(
+            'SYNC_PERMISSIONS',
+            'Updated permissions for role: '.$role->name,
+            $role,
+            ['added' => $added, 'removed' => $removed],
+        );
+    }
+
     public function render(): View
     {
         abort_unless(Gate::allows('view-roles'), 403);
@@ -360,17 +394,74 @@ class Index extends Component
         $query = $this->applySoftDeleteFilter($query);
         $roles = $query->latest()->paginate($this->perPage);
 
-        // Group permissions dynamically by module name (derived from permission name: action-module)
-        $groupedPermissions = Permission::all()->groupBy(function ($permission) {
-            $parts = explode('-', $permission->name);
-            array_shift($parts); // remove action (view, create, edit, delete, manage)
+        $allPermissions = Permission::all();
 
-            return implode('-', $parts) ?: 'general';
-        });
+        $viewingRole = $this->viewingId
+            ? Role::withTrashed()->with('permissions')->find($this->viewingId)
+            : null;
 
         return view('role.index', [
             'roles' => $roles,
-            'groupedPermissions' => $groupedPermissions,
+            'groupedPermissions' => $this->groupPermissionsByModule($allPermissions),
+            'totalPermissions' => $allPermissions->count(),
+            'viewingRole' => $viewingRole,
+            'viewingMatrix' => $viewingRole
+                ? $this->buildPermissionMatrix($viewingRole->permissions)
+                : ['actions' => [], 'modules' => []],
         ]);
+    }
+
+    /**
+     * Build a module x action matrix for the read-only role detail table.
+     *
+     * @param  Collection<int, Permission>  $permissions
+     * @return array{actions: array<int, string>, modules: array<string, array<int, string>>}
+     */
+    private function buildPermissionMatrix(Collection $permissions): array
+    {
+        $preferredOrder = ['view', 'create', 'edit', 'delete', 'export', 'manage'];
+        $actions = [];
+        $modules = [];
+
+        foreach ($permissions as $permission) {
+            $parts = explode('-', $permission->name);
+            $action = array_shift($parts);
+            $module = implode('-', $parts) ?: 'general';
+
+            $actions[$action] = true;
+            $modules[$module][] = $action;
+        }
+
+        $orderedActions = array_values(array_filter(
+            $preferredOrder,
+            fn (string $action): bool => isset($actions[$action]),
+        ));
+        $orderedActions = array_merge($orderedActions, array_values(array_diff(array_keys($actions), $orderedActions)));
+
+        ksort($modules);
+
+        return [
+            'actions' => $orderedActions,
+            'modules' => array_map(
+                fn (array $moduleActions): array => array_values(array_unique($moduleActions)),
+                $modules,
+            ),
+        ];
+    }
+
+    /**
+     * Group permissions by module name derived from the permission name (action-module).
+     *
+     * @param  Collection<int, Permission>  $permissions
+     * @return Collection<string, Collection<int, Permission>>
+     */
+    private function groupPermissionsByModule(Collection $permissions): Collection
+    {
+        return $permissions->groupBy(function (Permission $permission): string {
+            $parts = explode('-', $permission->name);
+            array_shift($parts);
+
+            return implode('-', $parts) ?: 'general';
+        });
     }
 }

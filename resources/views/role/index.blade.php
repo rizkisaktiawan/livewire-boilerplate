@@ -16,6 +16,7 @@
     @include('role.table')
 
     @include('role.modal')
+    @include('role.view')
     <x-modules.confirm-modals prefix="role" :resource-singular="__('role')" :resource-plural="__('roles')" delete-action="deleteConfirmed"
         :single-delete-description="__('The role will be moved to the Trash Bin and can be restored later. Roles assigned to users cannot be moved to the Trash Bin.')"
         :single-force-delete-description="__('This action cannot be undone. The role will be permanently removed and its permission assignments deleted.')" />

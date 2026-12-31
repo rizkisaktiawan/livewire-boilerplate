@@ -50,8 +50,9 @@ separate SPA frontend.
 4. **Authorization** — Spatie permissions; Livewire actions call `Gate::allows()` or
    `$this->authorize()` before changing state.
 5. **Business logic** — actions inside `DB::transaction()` where several tables change.
-6. **Audit** — model events via `spatie/laravel-activitylog`, plus explicit
-   `ActivityLog::create()` calls for imports and other non-model events.
+6. **Audit** — model events via `spatie/laravel-activitylog` (`LogsActivity` with explicit
+   `logOnly()` whitelists), `LogActivityAction` fills `action` and `ip_address` on every row,
+   and `App\Actions\ActivityLog\RecordActivity` records auth, sync, import, export and bulk events.
 
 ## 4. Health & Operations
 

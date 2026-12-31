@@ -2,11 +2,11 @@
 
 namespace App\Livewire\User;
 
+use App\Actions\ActivityLog\RecordActivity;
 use App\Actions\Exports\ExportData;
 use App\Actions\Users\ImportUsers;
 use App\Actions\Users\SaveUser;
 use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
-use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\User;
 use Flux\Flux;
@@ -152,13 +152,6 @@ class Index extends Component
                 return;
             }
             $user->delete();
-            ActivityLog::create([
-                'causer_type' => User::class,
-                'causer_id' => auth()->id(),
-                'action' => 'DELETE_USER',
-                'description' => 'Deleted user: '.$user->name,
-                'ip_address' => request()->ip(),
-            ]);
             session()->flash('success', __('User moved to the Trash Bin.'));
         }
         $this->showDeleteModal = false;
@@ -299,6 +292,12 @@ class Index extends Component
     public function exportUsers(ExportData $exportData, string $format = 'csv'): StreamedResponse|BinaryFileResponse
     {
         abort_unless(Gate::allows('view-users'), 403);
+
+        app(RecordActivity::class)->handle(
+            'EXPORT_USERS',
+            'Exported users list as '.$format,
+            properties: ['format' => $format],
+        );
 
         $headings = ['ID', 'Name', 'Email', 'Department', 'Roles', 'Status', 'Email Verified', 'Created At'];
         $escaped = $this->getEscapedSearch();

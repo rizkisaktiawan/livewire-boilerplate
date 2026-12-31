@@ -127,7 +127,8 @@ trait WithBulkActionsAndSoftDeletes
             return;
         }
 
-        $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->delete();
+        $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->get()
+            ->each(fn (Model $model) => $model->delete());
         $this->selected = [];
         $this->selectAll = false;
         Flux::toast(variant: 'success', text: __('Selected records moved to the Trash Bin.'));
@@ -141,7 +142,8 @@ trait WithBulkActionsAndSoftDeletes
             return;
         }
 
-        $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->restore();
+        $this->getModelClass()::onlyTrashed()->whereIn('id', $this->selected)->get()
+            ->each(fn (Model $model) => $model->restore());
         $this->selected = [];
         $this->selectAll = false;
         Flux::toast(variant: 'success', text: __('Selected records restored successfully.'));
@@ -155,7 +157,8 @@ trait WithBulkActionsAndSoftDeletes
             return;
         }
 
-        $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->forceDelete();
+        $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->get()
+            ->each(fn (Model $model) => $model->forceDelete());
         $this->selected = [];
         $this->selectAll = false;
         Flux::toast(variant: 'success', text: __('Selected records permanently deleted.'));

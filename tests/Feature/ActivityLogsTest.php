@@ -124,6 +124,33 @@ test('quick date range presets set the filters and reset clears them', function 
         ->assertViewHas('dateRangePreset', 'all');
 });
 
+test('activity log details modal shows attribute changes and properties readably', function () {
+    $user = actingAsAdmin();
+
+    $log = ActivityLog::factory()->create([
+        'causer_id' => $user->id,
+        'causer_type' => User::class,
+        'action' => 'UPDATE_USER',
+        'event' => 'updated',
+        'description' => 'User updated',
+        'attribute_changes' => [
+            'attributes' => ['name' => 'New Name', 'is_active' => true],
+            'old' => ['name' => 'Old Name', 'is_active' => false],
+        ],
+        'properties' => ['reason' => 'sync'],
+    ]);
+
+    Livewire::test(ActivityLogs::class)
+        ->call('showDetails', $log->id)
+        ->assertSet('showLogModal', true)
+        ->assertSee('UPDATE_USER')
+        ->assertSee('Old Name')
+        ->assertSee('New Name')
+        ->assertSee('is_active')
+        ->assertSee('reason')
+        ->assertSee('sync');
+});
+
 test('activity logs can be exported to csv, excel, and pdf', function (string $format, string $extension) {
     actingAsAdmin();
     ActivityLog::factory()->create();
@@ -131,6 +158,8 @@ test('activity logs can be exported to csv, excel, and pdf', function (string $f
     Livewire::test(ActivityLogs::class)
         ->call('exportLogs', $format)
         ->assertFileDownloaded('activity-logs-'.date('Y-m-d').'.'.$extension);
+
+    expect(ActivityLog::where('action', 'EXPORT_ACTIVITY_LOGS')->exists())->toBeTrue();
 })->with([
     'csv' => ['csv', 'csv'],
     'excel' => ['xlsx', 'xlsx'],

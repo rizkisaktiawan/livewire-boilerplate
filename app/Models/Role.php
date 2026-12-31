@@ -18,7 +18,7 @@ class Role extends SpatieRole
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logAll()
+            ->logOnly(['name', 'guard_name', 'description'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->setDescriptionForEvent(fn (string $eventName) => "Role model has been {$eventName}");

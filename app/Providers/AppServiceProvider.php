@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use App\Listeners\RecordAuthenticationActivity;
 use App\Notifications\Channels\TelegramChannel;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Middleware\TrustProxies;
@@ -11,11 +16,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -45,8 +53,22 @@ class AppServiceProvider extends ServiceProvider
         $this->configureTrustedProxies();
         $this->configureRateLimiting();
         $this->configureBladeDirectives();
+        $this->configureAuthActivityLogging();
 
         Notification::extend('telegram', fn (): TelegramChannel => new TelegramChannel);
+    }
+
+    /**
+     * Record authentication and two-factor events in the activity log.
+     */
+    protected function configureAuthActivityLogging(): void
+    {
+        Event::listen(Login::class, [RecordAuthenticationActivity::class, 'handleLogin']);
+        Event::listen(Logout::class, [RecordAuthenticationActivity::class, 'handleLogout']);
+        Event::listen(Failed::class, [RecordAuthenticationActivity::class, 'handleFailed']);
+        Event::listen(PasswordReset::class, [RecordAuthenticationActivity::class, 'handlePasswordReset']);
+        Event::listen(TwoFactorAuthenticationEnabled::class, [RecordAuthenticationActivity::class, 'handleTwoFactorEnabled']);
+        Event::listen(TwoFactorAuthenticationDisabled::class, [RecordAuthenticationActivity::class, 'handleTwoFactorDisabled']);
     }
 
     /**

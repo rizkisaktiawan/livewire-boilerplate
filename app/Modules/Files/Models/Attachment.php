@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * @property string $id
@@ -19,7 +21,16 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 class Attachment extends Model
 {
-    use HasUlids;
+    use HasUlids, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['user_id', 'name', 'path', 'disk', 'mime_type', 'size', 'attachable_type', 'attachable_id'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->setDescriptionForEvent(fn (string $eventName) => "Attachment model has been {$eventName}");
+    }
 
     protected $fillable = [
         'user_id',

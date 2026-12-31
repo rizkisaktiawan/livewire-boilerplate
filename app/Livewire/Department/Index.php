@@ -4,14 +4,12 @@ namespace App\Livewire\Department;
 
 use App\Actions\Departments\SaveDepartment;
 use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
-use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -331,13 +329,6 @@ class Index extends Component
                 Flux::toast(variant: 'error', text: __('Cannot delete department because it has sub-departments.'));
             } else {
                 $dept->delete();
-                ActivityLog::create([
-                    'causer_type' => User::class,
-                    'causer_id' => Auth::id(),
-                    'action' => 'DELETE_DEPARTMENT',
-                    'description' => 'Deleted department: '.$dept->name,
-                    'ip_address' => request()->ip(),
-                ]);
                 Flux::toast(variant: 'success', text: __('Department moved to the Trash Bin.'));
             }
         }
@@ -366,7 +357,8 @@ class Index extends Component
             return;
         }
 
-        $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->delete();
+        $this->getModelClass()::withTrashed()->whereIn('id', $this->selected)->get()
+            ->each(fn (Department $department) => $department->delete());
         $this->selected = [];
         $this->selectAll = false;
         Flux::toast(variant: 'success', text: __('Selected records moved to the Trash Bin.'));

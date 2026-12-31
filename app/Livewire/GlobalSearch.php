@@ -216,6 +216,7 @@ class GlobalSearch extends Component
                     ->when($term !== '*', fn ($q) => $q->where(function ($q) use ($like): void {
                         $q->where('description', 'like', $like)
                             ->orWhere('action', 'like', $like)
+                            ->orWhere('event', 'like', $like)
                             ->orWhere('log_name', 'like', $like);
                     }))
                     ->latest()

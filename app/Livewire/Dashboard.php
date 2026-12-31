@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Actions\ActivityLog\RecordActivity;
 use App\Actions\Exports\ExportData;
 use App\Actions\Reports\BuildDashboardReport;
 use Illuminate\Contracts\View\View;
@@ -28,6 +29,12 @@ class Dashboard extends Component
     public function exportReport(BuildDashboardReport $report, ExportData $exportData, string $format = 'csv'): StreamedResponse|BinaryFileResponse
     {
         abort_unless(Gate::allows('export-reports'), 403);
+
+        app(RecordActivity::class)->handle(
+            'EXPORT_DASHBOARD_REPORT',
+            'Exported dashboard report as '.$format,
+            properties: ['format' => $format, 'date_range' => $this->dateRange],
+        );
 
         $days = $this->dateRange === 'all' ? 3650 : (int) $this->dateRange;
         $filename = 'analytics-report-'.now()->format('Y-m-d');

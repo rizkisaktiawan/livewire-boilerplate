@@ -21,7 +21,8 @@ test('it creates a user and writes an audit entry', function () {
 
     expect($user->department_id)->toBe($department->id)
         ->and($user->hasRole($role))->toBeTrue()
-        ->and(ActivityLog::where('action', 'INVITE_USER')->where('causer_id', auth()->id())->exists())->toBeTrue();
+        ->and(ActivityLog::where('action', 'CREATE_USER')->where('subject_id', $user->id)->where('causer_id', auth()->id())->exists())->toBeTrue()
+        ->and(ActivityLog::where('action', 'SYNC_ROLES')->where('subject_id', $user->id)->where('causer_id', auth()->id())->exists())->toBeTrue();
 });
 
 test('it updates a user and keeps the role in sync', function () {

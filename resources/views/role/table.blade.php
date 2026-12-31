@@ -15,7 +15,7 @@
             <x-datatable.checkbox :value="$role->id" />
             <x-datatable.row-number :paginator="$roles" :index="$index" />
 
-            <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100">
                 {{ $role->name }}
                 @if ($role->trashed())
                     <x-datatable.chip size="xs"
@@ -24,13 +24,32 @@
             </td>
 
             <td class="px-6 py-4">
-                <div class="flex flex-wrap gap-1 max-w-md">
-                    @forelse ($role->permissions as $permission)
-                        <x-datatable.chip size="xs">{{ $permission->name }}</x-datatable.chip>
-                    @empty
-                        <span class="text-zinc-400 text-xs">{{ __('No permissions') }}</span>
-                    @endforelse
-                </div>
+                @php
+                    $rolePermissions = $role->permissions;
+                    $hasFullAccess = $totalPermissions > 0 && $rolePermissions->count() >= $totalPermissions;
+                    $visiblePermissions = $rolePermissions->take(4);
+                    $remainingPermissions = $rolePermissions->slice(4);
+                @endphp
+
+                @if ($hasFullAccess)
+                    <x-datatable.chip
+                        size="xs">{{ __('Full Access (:count permissions)', ['count' => $rolePermissions->count()]) }}</x-datatable.chip>
+                @elseif ($rolePermissions->isEmpty())
+                    <span class="text-zinc-400 text-xs">{{ __('No permissions') }}</span>
+                @else
+                    <div class="flex flex-wrap items-center gap-1 max-w-xs">
+                        @foreach ($visiblePermissions as $permission)
+                            <x-datatable.chip size="xs">{{ $permission->name }}</x-datatable.chip>
+                        @endforeach
+                        @if ($remainingPermissions->isNotEmpty())
+                            <flux:tooltip class="inline-flex"
+                                :content="$remainingPermissions->pluck('name')->implode(', ')">
+                                <x-datatable.chip size="xs"
+                                    class="cursor-help">{{ __('+:count more', ['count' => $remainingPermissions->count()]) }}</x-datatable.chip>
+                            </flux:tooltip>
+                        @endif
+                    </div>
+                @endif
             </td>
 
             <td class="px-6 py-4 text-zinc-600 dark:text-zinc-400 max-w-xs truncate">
@@ -38,14 +57,16 @@
             </td>
 
             <x-datatable.actions>
+                <flux:menu.item icon="eye" wire:click="openViewModal('{{ $role->id }}')">
+                    {{ __('View') }}
+                </flux:menu.item>
                 @if ($role->trashed())
                     <flux:menu.item icon="arrow-uturn-left" :disabled="!auth()->user()->can('delete-roles')"
                         wire:click="confirmRestore('{{ $role->id }}')">
                         {{ __('Restore') }}
                     </flux:menu.item>
                     @if ($role->name !== 'Admin')
-                        <flux:menu.item icon="trash" variant="danger"
-                            :disabled="!auth()->user()->can('delete-roles')"
+                        <flux:menu.item icon="trash" variant="danger" :disabled="!auth()->user()->can('delete-roles')"
                             wire:click="confirmForceDelete('{{ $role->id }}')">
                             {{ __('Delete Permanently') }}
                         </flux:menu.item>
@@ -56,8 +77,7 @@
                         {{ __('Edit') }}
                     </flux:menu.item>
                     @if ($role->name !== 'Admin')
-                        <flux:menu.item icon="trash" variant="danger"
-                            :disabled="!auth()->user()->can('delete-roles')"
+                        <flux:menu.item icon="trash" variant="danger" :disabled="!auth()->user()->can('delete-roles')"
                             wire:click="confirmDelete('{{ $role->id }}')">
                             {{ __('Move to Trash') }}
                         </flux:menu.item>

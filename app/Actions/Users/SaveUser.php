@@ -2,7 +2,7 @@
 
 namespace App\Actions\Users;
 
-use App\Models\ActivityLog;
+use App\Actions\ActivityLog\RecordActivity;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -35,14 +35,6 @@ class SaveUser
                 ];
 
                 $user->update($attributes);
-
-                ActivityLog::create([
-                    'causer_type' => User::class,
-                    'causer_id' => auth()->id(),
-                    'action' => 'UPDATE_USER',
-                    'description' => 'Updated user: '.$user->name,
-                    'ip_address' => request()->ip(),
-                ]);
             } else {
                 $user = User::create([
                     'name' => $data['name'],
@@ -60,18 +52,25 @@ class SaveUser
                 } catch (Throwable) {
                     // A broken mail driver must not block the invitation.
                 }
-
-                ActivityLog::create([
-                    'causer_type' => User::class,
-                    'causer_id' => auth()->id(),
-                    'action' => 'INVITE_USER',
-                    'description' => 'Invited user: '.$user->name.' ('.$user->email.')',
-                    'ip_address' => request()->ip(),
-                ]);
             }
 
+            $previousRoles = $user->getRoleNames()->all();
             $role = $data['role_id'] ? Role::find($data['role_id']) : null;
             $user->syncRoles($role ? [$role] : []);
+            $user->unsetRelation('roles');
+            $newRoles = $user->getRoleNames()->all();
+
+            $added = array_values(array_diff($newRoles, $previousRoles));
+            $removed = array_values(array_diff($previousRoles, $newRoles));
+
+            if ($added !== [] || $removed !== []) {
+                app(RecordActivity::class)->handle(
+                    'SYNC_ROLES',
+                    'Updated roles for user: '.$user->name,
+                    $user,
+                    ['added' => $added, 'removed' => $removed],
+                );
+            }
 
             return $user;
         });

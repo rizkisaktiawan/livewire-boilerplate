@@ -2,7 +2,7 @@
 
 namespace App\Actions\Users;
 
-use App\Models\ActivityLog;
+use App\Actions\ActivityLog\RecordActivity;
 use App\Models\Department;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -168,13 +168,11 @@ class ImportUsers
             })->afterResponse();
         }
 
-        ActivityLog::create([
-            'causer_type' => User::class,
-            'causer_id' => auth()->id(),
-            'action' => 'IMPORT_USERS',
-            'description' => 'Imported '.$importedCount.' users from CSV',
-            'ip_address' => request()->ip(),
-        ]);
+        app(RecordActivity::class)->handle(
+            'IMPORT_USERS',
+            'Imported '.$importedCount.' users from CSV',
+            properties: ['imported' => $importedCount, 'errors' => count($errors)],
+        );
 
         return ['imported' => $importedCount, 'errors' => $errors];
     }

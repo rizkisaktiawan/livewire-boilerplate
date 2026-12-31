@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Actions\ActivityLog\RecordActivity;
 use App\Actions\Exports\ExportData;
 use App\Models\ActivityLog;
 use App\Models\User;
@@ -127,6 +128,7 @@ class ActivityLogs extends Component
                     $sub->whereRaw('action LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\'])
                         ->orWhereRaw('description LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\'])
                         ->orWhereRaw('ip_address LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\']);
+                    $sub->orWhere('event', 'like', '%'.$escaped.'%');
                 });
             })
             ->when($this->filterUser !== '', fn ($q) => $q->where('causer_id', $this->filterUser))
@@ -157,6 +159,17 @@ class ActivityLogs extends Component
     public function exportLogs(ExportData $exportData, string $format = 'csv'): StreamedResponse|BinaryFileResponse
     {
         abort_unless(Gate::allows('view-activity-logs'), 403);
+
+        app(RecordActivity::class)->handle(
+            'EXPORT_ACTIVITY_LOGS',
+            'Exported activity logs as '.$format,
+            properties: [
+                'format' => $format,
+                'search' => $this->search,
+                'filter_user' => $this->filterUser,
+                'filter_model' => $this->filterModel,
+            ],
+        );
 
         $headings = ['ID', 'User', 'Action', 'Description', 'IP Address', 'Created At'];
 

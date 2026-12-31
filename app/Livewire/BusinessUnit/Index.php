@@ -4,14 +4,12 @@ namespace App\Livewire\BusinessUnit;
 
 use App\Actions\BusinessUnits\SaveBusinessUnit;
 use App\Livewire\Concerns\WithBulkActionsAndSoftDeletes;
-use App\Models\ActivityLog;
 use App\Models\BusinessUnit;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -298,13 +296,6 @@ class Index extends Component
                 Flux::toast(variant: 'error', text: __('This business unit is already in the Trash Bin.'));
             } else {
                 $bu->delete();
-                ActivityLog::create([
-                    'causer_type' => User::class,
-                    'causer_id' => Auth::id(),
-                    'action' => 'DELETE_BUSINESS_UNIT',
-                    'description' => 'Deleted business unit: '.$bu->name,
-                    'ip_address' => request()->ip(),
-                ]);
                 Flux::toast(variant: 'success', text: __('Business Unit moved to the Trash Bin.'));
             }
         }
@@ -368,7 +359,8 @@ class Index extends Component
         abort_unless(Gate::allows('delete-business-units'), 403);
 
         if ($this->selected) {
-            BusinessUnit::whereIn('id', $this->selected)->each(fn ($bu) => $bu->restore());
+            BusinessUnit::onlyTrashed()->whereIn('id', $this->selected)->get()
+                ->each(fn (BusinessUnit $businessUnit) => $businessUnit->restore());
             $this->selected = [];
         }
 
@@ -380,7 +372,8 @@ class Index extends Component
         abort_unless(Gate::allows('delete-business-units'), 403);
 
         if ($this->selected) {
-            BusinessUnit::whereIn('id', $this->selected)->forceDelete();
+            BusinessUnit::withTrashed()->whereIn('id', $this->selected)->get()
+                ->each(fn (BusinessUnit $businessUnit) => $businessUnit->forceDelete());
             $this->selected = [];
         }
 

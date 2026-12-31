@@ -47,11 +47,7 @@ class BuildDashboardReport
 
         $departments = Department::withCount('users')->get();
 
-        $actionBreakdown = ActivityLog::select('action', DB::raw('count(*) as count'))
-            ->where('created_at', '>=', $startDate)
-            ->groupBy('action')
-            ->orderByDesc('count')
-            ->get();
+        $actionBreakdown = $this->actionCounts($days);
 
         $chartData = $this->buildTimeSeries(User::class, $days);
 
@@ -177,10 +173,41 @@ class BuildDashboardReport
      */
     public function actionCounts(int $days): Collection
     {
-        return ActivityLog::select('action', DB::raw('count(*) as count'))
+        $rows = ActivityLog::query()
+            ->select(['action', 'event', 'subject_type'])
+            ->selectRaw('count(*) as aggregate')
             ->where('created_at', '>=', now()->subDays($days))
-            ->groupBy('action')
-            ->orderByDesc('count')
+            ->groupBy('action', 'event', 'subject_type')
             ->get();
+
+        /** @var array<string, int> $counts */
+        $counts = [];
+
+        foreach ($rows as $row) {
+            $attributes = $row->getAttributes();
+
+            $label = ActivityLog::resolveAction(
+                is_string($attributes['action'] ?? null) ? $attributes['action'] : null,
+                is_string($attributes['event'] ?? null) ? $attributes['event'] : null,
+                is_string($attributes['subject_type'] ?? null) ? $attributes['subject_type'] : null,
+            );
+
+            $aggregate = $row->getAttribute('aggregate');
+            $count = is_numeric($aggregate) ? (int) $aggregate : 0;
+            $counts[$label] = ($counts[$label] ?? 0) + $count;
+        }
+
+        arsort($counts);
+
+        $collection = new Collection;
+
+        foreach ($counts as $label => $count) {
+            $activity = new ActivityLog;
+            $activity->setRawAttributes(['action' => $label, 'count' => $count]);
+
+            $collection->push($activity);
+        }
+
+        return $collection;
     }
 }

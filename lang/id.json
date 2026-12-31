@@ -1,5 +1,6 @@
 {
     "#": "#",
+    "+:count more": "+:count lainnya",
     "+:count new": "+:count baru",
     "24h": "24j",
     "2FA": "2FA",
@@ -398,7 +399,11 @@
     "results": "hasil",
     "Retry": "Coba Ulang",
     "Role": "Peran",
+    "Full Access (:count permissions)": "Akses Penuh (:count hak akses)",
     "Role and permissions saved successfully.": "Peran and permissions saved successfully.",
+    "Role Details": "Detail Peran",
+    "Module": "Modul",
+    "permissions": "hak akses",
     "Role moved to the Trash Bin.": "Peran moved to the Trash Bin.",
     "Role Name": "Nama Peran",
     "Role not found.": "Peran not found.",
@@ -559,5 +564,15 @@
     "Navigate": "Navigasi",
     "result": "hasil",
     "Landing Page": "Halaman Utama",
-    "Public landing page": "Halaman utama publik"
+    "Public landing page": "Halaman utama publik",
+    "After": "Sesudah",
+    "Before": "Sebelum",
+    "Field": "Kolom",
+    "Attribute Changes": "Perubahan Atribut",
+    "Event": "Kejadian",
+    "Log Channel": "Kanal Log",
+    "Properties": "Properti",
+    "Subject": "Subjek",
+    "Key": "Kunci",
+    "Value": "Nilai"
 }
